@@ -1,0 +1,346 @@
+import type { MaterialModel, Vec3 } from "../../game/types";
+
+interface MaterialShapeProps {
+  model: MaterialModel;
+  color: string;
+  accent: string;
+  context?: "pickup" | "nose" | "arm" | "headwear" | "accessory";
+  side?: "left" | "right";
+}
+
+function BranchShape({ color, accent, small = false }: { color: string; accent: string; small?: boolean }) {
+  const length = small ? 0.62 : 0.88;
+  return (
+    <group>
+      <mesh castShadow>
+        <cylinderGeometry args={[small ? 0.032 : 0.045, small ? 0.047 : 0.065, length, 8]} />
+        <meshStandardMaterial color={color} roughness={1} />
+      </mesh>
+      {[
+        [-0.13, 0.13, 0.72],
+        [0.14, 0.27, -0.66],
+        [-0.09, -0.22, 0.54],
+      ].map(([x, y, angle], index) => (
+        <group key={index} position={[x, y * (small ? 0.72 : 1), 0]} rotation={[0, 0, angle]}>
+          <mesh position={[0, 0.1, 0]} castShadow>
+            <cylinderGeometry args={[0.018, 0.028, small ? 0.2 : 0.28, 7]} />
+            <meshStandardMaterial color={index === 1 ? accent : color} roughness={1} />
+          </mesh>
+          <mesh position={[0, small ? 0.22 : 0.27, 0]} scale={[0.7, 1, 0.7]} castShadow>
+            <dodecahedronGeometry args={[small ? 0.025 : 0.035, 0]} />
+            <meshStandardMaterial color={accent} roughness={0.92} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Carrot({ color, accent, nose }: { color: string; accent: string; nose: boolean }) {
+  return (
+    <group rotation={[Math.PI / 2, 0, 0]} scale={nose ? 0.7 : 0.9}>
+      <mesh castShadow>
+        <coneGeometry args={[0.13, 0.72, 12]} />
+        <meshStandardMaterial color={color} roughness={0.82} />
+      </mesh>
+      {[-0.18, 0.02, 0.19].map((y, index) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.075 - index * 0.014, 0.009, 4, 12, Math.PI * 1.25]} />
+          <meshStandardMaterial color="#c9682d" roughness={0.94} />
+        </mesh>
+      ))}
+      {[-0.42, 0, 0.42].map((angle, index) => (
+        <mesh key={angle} position={[Math.sin(angle) * 0.06, -0.44, 0]} rotation={[0, 0, angle]} castShadow>
+          <coneGeometry args={[0.055, 0.3 - index * 0.025, 7]} />
+          <meshStandardMaterial color={index === 1 ? "#66a858" : accent} roughness={0.96} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function PineCone({ color, accent, nose }: { color: string; accent: string; nose: boolean }) {
+  return (
+    <group rotation={nose ? [Math.PI / 2, 0, 0] : [0, 0, 0]} scale={nose ? 0.5 : 0.82}>
+      <mesh scale={[0.86, 1.22, 0.86]} castShadow>
+        <dodecahedronGeometry args={[0.24, 1]} />
+        <meshStandardMaterial color={color} roughness={1} />
+      </mesh>
+      {[-0.23, -0.08, 0.08, 0.23].flatMap((y, row) =>
+        Array.from({ length: row % 2 ? 5 : 4 }, (_, index) => {
+          const angle = (index / (row % 2 ? 5 : 4)) * Math.PI * 2 + row * 0.42;
+          return (
+            <mesh key={`${row}-${index}`} position={[Math.cos(angle) * 0.2, y, Math.sin(angle) * 0.2]} rotation={[0, -angle, Math.PI]} scale={[0.72, 1, 0.5]} castShadow>
+              <coneGeometry args={[0.065, 0.13, 6]} />
+              <meshStandardMaterial color={row % 2 ? accent : "#a87348"} roughness={1} />
+            </mesh>
+          );
+        }),
+      )}
+    </group>
+  );
+}
+
+function Broom({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.08, 0]} castShadow>
+        <cylinderGeometry args={[0.035, 0.045, 1.08, 9]} />
+        <meshStandardMaterial color={accent} roughness={0.92} />
+      </mesh>
+      <mesh position={[0, -0.43, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.12, 0.025, 5, 14]} />
+        <meshStandardMaterial color="#9e6635" roughness={0.95} />
+      </mesh>
+      {[-0.13, -0.085, -0.04, 0, 0.04, 0.085, 0.13].map((x, index) => (
+        <mesh key={x} position={[x, -0.66, (index % 2) * 0.025 - 0.012]} rotation={[0, 0, x * -1.1]} castShadow>
+          <coneGeometry args={[0.035, 0.48 - Math.abs(index - 3) * 0.025, 6]} />
+          <meshStandardMaterial color={index % 2 ? color : "#e4b366"} roughness={1} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function WoodenSpoon({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh position={[0, -0.05, 0]} castShadow>
+        <cylinderGeometry args={[0.032, 0.044, 0.88, 9]} />
+        <meshStandardMaterial color={color} roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 0.5, 0]} scale={[0.72, 1, 0.34]} castShadow>
+        <sphereGeometry args={[0.18, 14, 10]} />
+        <meshStandardMaterial color={accent} roughness={0.78} />
+      </mesh>
+      <mesh position={[0, 0.515, 0.058]} scale={[0.6, 0.82, 0.12]}>
+        <sphereGeometry args={[0.145, 12, 8]} />
+        <meshStandardMaterial color="#603e2c" roughness={0.88} />
+      </mesh>
+      {[0.12, 0.28].map((y) => (
+        <mesh key={y} position={[0, y, 0.035]} rotation={[0, 0, 0.35]}>
+          <boxGeometry args={[0.05, 0.014, 0.012]} />
+          <meshStandardMaterial color="#d6a06b" roughness={0.94} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function WoolHat({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0.04, 0]} castShadow>
+        <sphereGeometry args={[0.37, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={color} roughness={0.98} />
+      </mesh>
+      <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.3, 0.075, 8, 22]} />
+        <meshStandardMaterial color={accent} roughness={1} />
+      </mesh>
+      {[0.14, 0.23, 0.31].map((y, index) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.25 - index * 0.045, 0.012, 5, 18]} />
+          <meshStandardMaterial color="#b7364d" roughness={1} />
+        </mesh>
+      ))}
+      <group position={[0, 0.43, 0]}>
+        {[[0, 0, 0], [0.045, 0.02, 0], [-0.035, 0.025, 0.03]].map((position, index) => (
+          <mesh key={index} position={position as [number, number, number]} castShadow>
+            <dodecahedronGeometry args={[0.085, 1]} />
+            <meshStandardMaterial color={index ? "#fff7e7" : accent} roughness={1} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function Bucket({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.31, 0.4, 0.54, 16]} />
+        <meshStandardMaterial color={color} metalness={0.12} roughness={0.55} />
+      </mesh>
+      {[-0.28, 0.28].map((y) => (
+        <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <torusGeometry args={[y > 0 ? 0.31 : 0.4, 0.03, 6, 20]} />
+          <meshStandardMaterial color={accent} metalness={0.2} roughness={0.48} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.29, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.285, 18]} />
+        <meshStandardMaterial color="#3777a7" metalness={0.1} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.04, 0]} rotation={[0, 0, 0]} castShadow>
+        <torusGeometry args={[0.44, 0.022, 6, 24, Math.PI]} />
+        <meshStandardMaterial color="#637d8d" metalness={0.5} roughness={0.36} />
+      </mesh>
+      <mesh position={[0, -0.02, 0.405]}>
+        <boxGeometry args={[0.22, 0.12, 0.025]} />
+        <meshStandardMaterial color="#78b5dc" roughness={0.62} />
+      </mesh>
+    </group>
+  );
+}
+
+function Saucepan({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.36, 0.33, 0.34, 18]} />
+        <meshStandardMaterial color={color} metalness={0.38} roughness={0.38} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.315, 18]} />
+        <meshStandardMaterial color="#2f3d49" metalness={0.18} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.35, 0.028, 6, 22]} />
+        <meshStandardMaterial color={accent} metalness={0.5} roughness={0.3} />
+      </mesh>
+      <mesh position={[0.58, 0.04, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.045, 0.065, 0.78, 9]} />
+        <meshStandardMaterial color="#344857" metalness={0.22} roughness={0.46} />
+      </mesh>
+      <mesh position={[0.97, 0.04, 0]} scale={[1.2, 0.75, 0.9]} castShadow>
+        <sphereGeometry args={[0.07, 10, 7]} />
+        <meshStandardMaterial color={accent} metalness={0.25} roughness={0.4} />
+      </mesh>
+    </group>
+  );
+}
+
+function Scarf({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.37, 0.075, 9, 24]} />
+        <meshStandardMaterial color={color} roughness={0.96} />
+      </mesh>
+      {[[0.25, -0.39, -0.1], [0.05, -0.45, 0.12]].map(([x, y, rotation], index) => (
+        <group key={index} position={[x, y, 0.02 + index * 0.02]} rotation={[0, 0, rotation]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.17, index ? 0.62 : 0.72, 0.07]} />
+            <meshStandardMaterial color={index ? accent : color} roughness={0.97} />
+          </mesh>
+          {[-0.18, 0, 0.18].map((stripe) => (
+            <mesh key={stripe} position={[0, stripe, 0.04]}>
+              <boxGeometry args={[0.175, 0.025, 0.012]} />
+              <meshStandardMaterial color={index ? color : accent} roughness={1} />
+            </mesh>
+          ))}
+          {[-0.055, 0, 0.055].map((fringe) => (
+            <mesh key={fringe} position={[fringe, index ? -0.36 : -0.41, 0]} castShadow>
+              <boxGeometry args={[0.022, 0.12, 0.045]} />
+              <meshStandardMaterial color={index ? color : accent} roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Buttons({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      {[-0.23, 0, 0.23].map((y, index) => (
+        <group key={y} position={[0, y, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.092, 0.092, 0.05, 16]} />
+            <meshStandardMaterial color={index === 1 ? accent : color} metalness={0.12} roughness={0.56} />
+          </mesh>
+          {[-1, 1].flatMap((x) => [-1, 1].map((hole) => (
+            <mesh key={`${x}-${hole}`} position={[x * 0.027, hole * 0.027, 0.031]}>
+              <sphereGeometry args={[0.009, 6, 4]} />
+              <meshBasicMaterial color="#d9edf3" />
+            </mesh>
+          )))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Bells({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      {[[-0.16, 0.14, -0.12], [0.16, 0.1, 0.12], [0, -0.16, 0]].map(([x, y, rotation], index) => (
+        <group key={index} position={[x, y, 0]} rotation={[0, 0, rotation]}>
+          <mesh scale={[1, 0.9, 0.82]} castShadow>
+            <sphereGeometry args={[0.13, 14, 10]} />
+            <meshStandardMaterial color={index === 1 ? accent : color} metalness={0.48} roughness={0.34} />
+          </mesh>
+          <mesh position={[0, -0.09, 0.085]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.065, 0.012, 5, 14]} />
+            <meshStandardMaterial color="#7b4b31" metalness={0.2} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.12, 0]} castShadow>
+            <torusGeometry args={[0.04, 0.012, 5, 12]} />
+            <meshStandardMaterial color="#e8d7a8" metalness={0.4} roughness={0.38} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.32, -0.015]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <torusGeometry args={[0.18, 0.025, 6, 18, Math.PI]} />
+        <meshStandardMaterial color="#5f8a69" roughness={0.9} />
+      </mesh>
+    </group>
+  );
+}
+
+function WinterFlowers({ color, accent }: { color: string; accent: string }) {
+  const flowers: Array<[number, number, number]> = [[-0.13, 0.12, -0.08], [0.12, 0.18, 0.08], [0, 0.32, 0]];
+  return (
+    <group>
+      {flowers.map(([x, y, rotation], flower) => (
+        <group key={flower} position={[x, y, flower * 0.018]} rotation={[0, 0, rotation]}>
+          <mesh position={[0, -0.27, -0.02]} castShadow>
+            <cylinderGeometry args={[0.014, 0.018, 0.5, 7]} />
+            <meshStandardMaterial color="#4f8a5f" roughness={1} />
+          </mesh>
+          {[0, 1, 2, 3, 4, 5].map((petal) => {
+            const angle = (petal / 6) * Math.PI * 2;
+            return (
+              <mesh key={petal} position={[Math.cos(angle) * 0.09, Math.sin(angle) * 0.09, 0]} scale={[1.5, 0.72, 0.52]} rotation={[0, 0, angle]} castShadow>
+                <sphereGeometry args={[0.065, 9, 6]} />
+                <meshStandardMaterial color={flower === 1 ? "#b781c4" : color} roughness={0.88} />
+              </mesh>
+            );
+          })}
+          <mesh position={[0, 0, 0.035]} castShadow>
+            <sphereGeometry args={[0.052, 9, 6]} />
+            <meshStandardMaterial color={accent} roughness={0.7} />
+          </mesh>
+        </group>
+      ))}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.13, -0.16, 0]} rotation={[0, 0, side * 0.7]} scale={[1.6, 0.65, 0.55]} castShadow>
+          <sphereGeometry args={[0.075, 8, 6]} />
+          <meshStandardMaterial color="#65a36c" roughness={0.96} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export function MaterialShape({ model, color, accent, context = "pickup", side = "right" }: MaterialShapeProps) {
+  const direction = side === "left" ? -1 : 1;
+  const armRotation: Vec3 = [0, 0, direction * -1.14];
+
+  if (model === "carrot") return <Carrot color={color} accent={accent} nose={context === "nose"} />;
+  if (model === "pineCone") return <PineCone color={color} accent={accent} nose={context === "nose"} />;
+  if (model === "littleStick") return <group rotation={context === "nose" ? [Math.PI / 2, 0, 0] : [0, 0, 0]} scale={context === "nose" ? 0.52 : 0.78}><BranchShape color={color} accent={accent} small /></group>;
+  if (model === "branch") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0]} scale={context === "arm" ? 1.02 : 0.78}><BranchShape color={color} accent={accent} /></group>;
+  if (model === "broom") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, -0.35]} scale={context === "arm" ? 0.94 : 0.72}><group rotation={[0, 0, context === "arm" ? Math.PI : 0]}><Broom color={color} accent={accent} /></group></group>;
+  if (model === "woodenSpoon") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0.5]} scale={context === "arm" ? 0.96 : 0.72}><WoodenSpoon color={color} accent={accent} /></group>;
+  if (model === "woolHat") return <group scale={context === "headwear" ? 1.03 : 0.68}><WoolHat color={color} accent={accent} /></group>;
+  if (model === "bucket") return <group scale={context === "headwear" ? 0.94 : 0.62}><Bucket color={color} accent={accent} /></group>;
+  if (model === "saucepan") return <group scale={context === "headwear" ? 0.9 : 0.61}><Saucepan color={color} accent={accent} /></group>;
+  if (model === "scarf") return <group scale={context === "accessory" ? 0.9 : 0.7}><Scarf color={color} accent={accent} /></group>;
+  if (model === "buttons") return <group scale={context === "accessory" ? 0.92 : 0.72}><Buttons color={color} accent={accent} /></group>;
+  if (model === "bells") return <group scale={context === "accessory" ? 0.95 : 0.72}><Bells color={color} accent={accent} /></group>;
+  return <group scale={context === "accessory" ? 0.92 : 0.7}><WinterFlowers color={color} accent={accent} /></group>;
+}

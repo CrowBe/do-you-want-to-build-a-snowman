@@ -1,0 +1,174 @@
+import { create } from "zustand";
+import {
+  BUILD_SITE_POSITION,
+  PLAYER_START_POSITION,
+  SNOW_LAYERS_REQUIRED,
+} from "../constants";
+import type {
+  ConstructionSlot,
+  GameMode,
+  InteractionTarget,
+  Inventory,
+  SnowPersonDraft,
+  SnowPersonLoadout,
+  SnowPersonState,
+  Vec3,
+  VillageSegmentId,
+  VillageSegmentState,
+  WorldMaterial,
+} from "../types";
+import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
+import {
+  canUseLoadout,
+  derivePersonality,
+  SNOWPERSON_NAMES,
+} from "../../snowpeople/building/construction";
+import {
+  compatibleSlot,
+  getMaterial,
+} from "../../snowpeople/materials/materialDefinitions";
+import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+
+interface GameState {
+  mode: GameMode;
+  playerPosition: Vec3;
+  worldMaterials: WorldMaterial[];
+  inventory: Inventory;
+  snowDraft: SnowPersonDraft;
+  snowPeople: SnowPersonState[];
+  revealedSegments: VillageSegmentState[];
+  interactionTarget: InteractionTarget;
+  latestSnowPersonId: string | null;
+  toast: string | null;
+  setPlayerPosition: (position: Vec3) => void;
+  setInteractionTarget: (target: InteractionTarget) => void;
+  collectMaterial: (instanceId: string) => string | null;
+  openBuilder: () => void;
+  closeBuilder: () => void;
+  addSnowLayer: () => void;
+  setDraftMaterial: (slot: ConstructionSlot, materialId: string) => void;
+  removeDraftMaterial: (slot: ConstructionSlot) => void;
+  completeSnowPerson: () => SnowPersonState;
+  revealVillageSegment: (segmentId: VillageSegmentId, snowPersonId: string) => boolean;
+  finishReveal: () => void;
+  clearToast: () => void;
+  resetGame: () => void;
+}
+
+const initialState = () => ({
+  mode: "exploring" as const,
+  playerPosition: PLAYER_START_POSITION,
+  worldMaterials: createMaterialSpawns(),
+  inventory: {} as Inventory,
+  snowDraft: { snowLayers: 0, loadout: {} } as SnowPersonDraft,
+  snowPeople: [] as SnowPersonState[],
+  revealedSegments: [] as VillageSegmentState[],
+  interactionTarget: null as InteractionTarget,
+  latestSnowPersonId: null as string | null,
+  toast: "Visit the snow circle and start shaping a new friend!" as string | null,
+});
+
+export const useGameStore = create<GameState>((set, get) => ({
+  ...initialState(),
+  setPlayerPosition: (position) => set({ playerPosition: position }),
+  setInteractionTarget: (target) => {
+    const current = get().interactionTarget;
+    const unchanged =
+      current?.kind === target?.kind &&
+      (current?.kind !== "material" || (target?.kind === "material" && current.instanceId === target.instanceId)) &&
+      current?.label === target?.label;
+    if (!unchanged) set({ interactionTarget: target });
+  },
+  collectMaterial: (instanceId) => {
+    const material = get().worldMaterials.find((item) => item.instanceId === instanceId);
+    if (!material) return null;
+    set((state) => ({
+      worldMaterials: state.worldMaterials.filter((item) => item.instanceId !== instanceId),
+      inventory: {
+        ...state.inventory,
+        [material.definitionId]: (state.inventory[material.definitionId] ?? 0) + 1,
+      },
+      interactionTarget: null,
+    }));
+    return material.definitionId;
+  },
+  openBuilder: () => set({ mode: "building", interactionTarget: null }),
+  closeBuilder: () => set({ mode: "exploring" }),
+  addSnowLayer: () => set((state) => ({
+    snowDraft: {
+      ...state.snowDraft,
+      snowLayers: Math.min(SNOW_LAYERS_REQUIRED, state.snowDraft.snowLayers + 1),
+    },
+  })),
+  setDraftMaterial: (slot, materialId) => {
+    const state = get();
+    if (state.snowDraft.snowLayers < SNOW_LAYERS_REQUIRED) return;
+    const material = getMaterial(materialId);
+    if (!compatibleSlot(material, slot)) return;
+    const usedElsewhere = Object.entries(state.snowDraft.loadout).filter(
+      ([draftSlot, id]) => draftSlot !== slot && id === materialId,
+    ).length;
+    if (usedElsewhere >= (state.inventory[materialId] ?? 0)) return;
+    set({ snowDraft: { ...state.snowDraft, loadout: { ...state.snowDraft.loadout, [slot]: materialId } } });
+  },
+  removeDraftMaterial: (slot) => set((state) => {
+    const loadout = { ...state.snowDraft.loadout };
+    delete loadout[slot];
+    return { snowDraft: { ...state.snowDraft, loadout } };
+  }),
+  completeSnowPerson: () => {
+    const state = get();
+    const loadout = state.snowDraft.loadout;
+    if (state.snowDraft.snowLayers < SNOW_LAYERS_REQUIRED) {
+      throw new Error("The snow body is not finished yet.");
+    }
+    if (!canUseLoadout(loadout, state.inventory)) {
+      throw new Error("Cannot build a snow person with the selected inventory.");
+    }
+    const completeLoadout = loadout as SnowPersonLoadout;
+    const index = state.snowPeople.length;
+    const snowPerson: SnowPersonState = {
+      id: `snowperson-${Date.now()}-${index}`,
+      name: SNOWPERSON_NAMES[index % SNOWPERSON_NAMES.length],
+      loadout: completeLoadout,
+      personality: derivePersonality(
+        completeLoadout,
+        index,
+        state.revealedSegments.map((segment) => segment.id),
+      ),
+      position: [BUILD_SITE_POSITION[0], 0.1, BUILD_SITE_POSITION[2]],
+      createdAt: performance.now(),
+    };
+    const inventory = { ...state.inventory };
+    Object.values(completeLoadout).forEach((materialId) => {
+      inventory[materialId] = Math.max(0, (inventory[materialId] ?? 0) - 1);
+    });
+    const snowPeople = [...state.snowPeople, snowPerson];
+    set({
+      inventory,
+      snowDraft: { snowLayers: 0, loadout: {} },
+      snowPeople,
+      latestSnowPersonId: snowPerson.id,
+      mode: "reveal",
+      interactionTarget: null,
+      toast: `${snowPerson.name} is heading for ${VILLAGE_SEGMENTS[snowPerson.personality.segmentId].shortName}. Follow them!`,
+    });
+    return snowPerson;
+  },
+  revealVillageSegment: (segmentId, snowPersonId) => {
+    const state = get();
+    if (state.revealedSegments.some((segment) => segment.id === segmentId)) return false;
+    const definition = VILLAGE_SEGMENTS[segmentId];
+    set({
+      revealedSegments: [
+        ...state.revealedSegments,
+        { id: segmentId, revealedAt: Date.now(), revealedBySnowPersonId: snowPersonId },
+      ],
+      toast: `${definition.name} is rising out of the snow!`,
+    });
+    return true;
+  },
+  finishReveal: () => set({ mode: "exploring", latestSnowPersonId: null }),
+  clearToast: () => set({ toast: null }),
+  resetGame: () => set(initialState()),
+}));

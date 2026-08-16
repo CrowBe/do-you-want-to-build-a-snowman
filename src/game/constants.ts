@@ -1,0 +1,63 @@
+export const PLAYER_MOVE_SPEED = 4.8;
+export const PLAYER_AIR_CONTROL = 0.45;
+export const PLAYER_JUMP_VELOCITY = 5.3;
+export const PLAYER_GROUNDED_HEIGHT = 0.28;
+export const PLAYER_MODEL_SCALE = 0.76;
+
+export const INTERACTION_DISTANCE = 2.2;
+export const MATERIAL_PICKUP_DISTANCE = 1.55;
+export const SNOWPERSON_BUILD_DISTANCE = 2.8;
+export const SNOWPERSON_WALK_SPEED = 1.08;
+export const SNOWPERSON_REVEAL_SECONDS = 2.4;
+export const SNOWPERSON_WORLD_SCALE = 0.72;
+export const SNOWPERSON_DRAFT_SCALE = 0.68;
+export const SNOW_LAYERS_REQUIRED = 3;
+
+export const CAMERA_DISTANCE = 10.8;
+export const CAMERA_HEIGHT = 7.4;
+export const CAMERA_LOOK_HEIGHT = 0.82;
+export const CAMERA_SMOOTHING = 4.8;
+export const CAMERA_INITIAL_YAW = Math.PI - 0.55;
+export const CAMERA_MIN_DISTANCE = 7.4;
+export const CAMERA_MAX_DISTANCE = 14;
+export const CAMERA_MIN_HEIGHT = 5.2;
+export const CAMERA_MAX_HEIGHT = 11.8;
+export const CAMERA_PORTRAIT_DISTANCE_BOOST = 0.2;
+export const CAMERA_PORTRAIT_HEIGHT_BOOST = 0.85;
+export const CAMERA_ORBIT_SENSITIVITY = 0.005;
+export const CAMERA_PITCH_SENSITIVITY = 0.013;
+export const CAMERA_ZOOM_SENSITIVITY = 0.008;
+
+export const WORLD_HALF_SIZE = 14;
+
+export const MATERIAL_SPAWN_COUNTS = {
+  carrot: 2,
+  pineCone: 2,
+  littleStick: 2,
+  branch: 4,
+  broom: 2,
+  woodenSpoon: 2,
+  woolHat: 2,
+  bucket: 2,
+  saucepan: 2,
+  scarf: 2,
+  buttons: 2,
+  winterFlowers: 2,
+  silverButtons: 2,
+} as const;
+
+export const BUILD_SITE_POSITION = [-5.4, 0, -0.8] as const;
+export const PLAYER_START_POSITION = [0, 0.12, -2.4] as const;
+
+export const VILLAGE_PALETTE = {
+  sky: "#9bd4eb",
+  snow: "#f7fbff",
+  snowShadow: "#c9e2ee",
+  path: "#c2b28f",
+  navy: "#17334d",
+  berry: "#d94b5f",
+  pine: "#326b58",
+  gold: "#f7bd52",
+  blue: "#4e91c8",
+  cream: "#fff4d8",
+} as const;
