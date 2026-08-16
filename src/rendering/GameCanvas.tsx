@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { PCFShadowMap } from "three";
-import { ACESFilmicToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu";
+import { PCFSoftShadowMap } from "three";
+import { NeutralToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu";
 import { VILLAGE_PALETTE } from "../game/constants";
 import { Player } from "../player/Player";
 import { SnowPeople } from "../snowpeople/SnowPeople";
@@ -16,40 +16,54 @@ export function GameCanvas() {
   return (
     <Canvas
       className="game-canvas"
-      camera={{ position: [6, 7.4, -11], fov: 44, near: 0.1, far: 95 }}
+      camera={{ position: [6, 7.4, -11], fov: 44, near: 0.1, far: 190 }}
       dpr={[1, 1.85]}
       shadows
       gl={async (props) => {
         const renderer = new WebGPURenderer({ ...(props as object), antialias: true, alpha: false });
         await renderer.init();
-        renderer.toneMapping = ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.04;
+        // Neutral rolls highlights off without draining colour the way ACES does,
+        // which matters when most of the frame is bright snow.
+        renderer.toneMapping = NeutralToneMapping;
+        // Snow albedo sits near white, so the exposure has to leave headroom or
+        // every surface clips to the same flat value and the shadow tint dies.
+        renderer.toneMappingExposure = 1.14;
         renderer.outputColorSpace = SRGBColorSpace;
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = PCFShadowMap;
+        renderer.shadowMap.type = PCFSoftShadowMap;
         return renderer as never;
       }}
     >
-      <color attach="background" args={[VILLAGE_PALETTE.sky]} />
-      <fog attach="fog" args={[VILLAGE_PALETTE.sky, 25, 60]} />
-      <hemisphereLight args={["#e6f7ff", "#62758a", 1.18]} />
-      <ambientLight color="#d9efff" intensity={0.08} />
+      <color attach="background" args={[VILLAGE_PALETTE.horizon]} />
+      <fog attach="fog" args={[VILLAGE_PALETTE.horizon, 30, 96]} />
+
+      {/* Cool sky above, snow-bounce below: the split is what tints shadows blue
+          instead of grey, which is the defining note of the reference frames. */}
+      <hemisphereLight args={["#b3d4f2", "#8aa4bd", 0.44]} />
+      <ambientLight color="#fff1da" intensity={0.05} />
+
+      {/* Low warm key sun for long raking shadows. */}
       <directionalLight
-        position={[-11, 16, -9]}
-        intensity={3.05}
-        color="#fff0c2"
+        position={[-15, 11, -8]}
+        intensity={2.0}
+        color="#fff2d2"
         castShadow
         shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-19}
-        shadow-camera-right={19}
-        shadow-camera-top={19}
-        shadow-camera-bottom={-19}
+        shadow-camera-left={-17}
+        shadow-camera-right={17}
+        shadow-camera-top={17}
+        shadow-camera-bottom={-17}
         shadow-camera-near={1}
-        shadow-camera-far={52}
-        shadow-bias={-0.00025}
-        shadow-normalBias={0.022}
+        shadow-camera-far={54}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.03}
+        shadow-radius={2.4}
       />
-      <directionalLight position={[10, 8, 8]} intensity={0.44} color="#93d3ff" />
+      {/* Cool sky fill from the opposite side keeps unlit faces readable. */}
+      <directionalLight position={[12, 8, 10]} intensity={0.24} color="#9ecdf5" />
+      {/* Faint upward bounce standing in for light kicking off the snow. */}
+      <directionalLight position={[2, -6, 4]} intensity={0.12} color="#dceefc" />
+
       <Suspense fallback={null}>
         <Physics gravity={[0, -15, 0]} timeStep={1 / 60}>
           <Village />

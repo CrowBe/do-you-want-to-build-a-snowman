@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { Group } from "three";
+import { AdditiveBlending, type Group } from "three";
 import type { Vec3 } from "../../game/types";
+import { getGlowTexture, getSmokeTexture } from "../../rendering/proceduralTextures";
 
 interface HouseProps {
   position: Vec3;
@@ -17,31 +18,79 @@ interface HouseProps {
 const bodyGeometry = new RoundedBoxGeometry(3.5, 2.55, 3.05, 3, 0.13);
 const doorGeometry = new RoundedBoxGeometry(0.78, 1.58, 0.11, 3, 0.12);
 const stepGeometry = new RoundedBoxGeometry(1.42, 0.2, 0.52, 2, 0.08);
-const roofGeometry = new RoundedBoxGeometry(2.24, 0.18, 3.82, 2, 0.08);
-const snowRoofGeometry = new RoundedBoxGeometry(2.32, 0.22, 3.9, 3, 0.11);
+const roofGeometry = new RoundedBoxGeometry(2.3, 0.2, 3.95, 2, 0.09);
+// Sits slightly short of the eave so the roof's fascia still shows under the
+// snow, then gets a rolled lip and a ridge capsule on top of it. Covering the
+// roof completely just turns the house into a white blob.
+const snowRoofGeometry = new RoundedBoxGeometry(2.05, 0.26, 4.06, 4, 0.12);
+
+/** Soft additive halo, used to make lamps and windows actually feel lit. */
+function Glow({ position, scale = 1, opacity = 0.8 }: { position: Vec3; scale?: number; opacity?: number }) {
+  const texture = useMemo(() => getGlowTexture(), []);
+  return (
+    <sprite position={position} scale={[scale, scale, scale]}>
+      <spriteMaterial
+        map={texture}
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+        blending={AdditiveBlending}
+        fog={false}
+        toneMapped={false}
+      />
+    </sprite>
+  );
+}
+
+/** Melt-and-refreeze drips hanging off the eaves. */
+function Icicles({ side }: { side: -1 | 1 }) {
+  const drips = useMemo(
+    () => Array.from({ length: 9 }, (_, index) => ({
+      z: -1.72 + index * 0.43,
+      length: 0.12 + ((index * 7) % 5) * 0.055,
+      radius: 0.028 + ((index * 3) % 4) * 0.006,
+    })),
+    [],
+  );
+
+  return (
+    <group>
+      {drips.map((drip) => (
+        <mesh key={drip.z} position={[side * 1.94, 2.5 - drip.length / 2, drip.z]} rotation={[Math.PI, 0, 0]} castShadow>
+          <coneGeometry args={[drip.radius, drip.length, 5]} />
+          <meshStandardMaterial color="#dceef8" roughness={0.24} metalness={0.02} transparent opacity={0.82} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 function ChimneySmoke() {
   const group = useRef<Group>(null);
+  const texture = useMemo(() => getSmokeTexture(), []);
 
   useFrame(({ clock }) => {
     if (!group.current) return;
     group.current.children.forEach((puff, index) => {
-      const rise = (clock.elapsedTime * 0.16 + index * 0.43) % 1.35;
+      const rise = (clock.elapsedTime * 0.19 + index * 0.36) % 1.8;
+      const life = rise / 1.8;
       puff.position.y = rise;
-      puff.position.x = Math.sin(clock.elapsedTime * 0.34 + index * 1.7) * (0.06 + rise * 0.08);
-      puff.position.z = Math.cos(clock.elapsedTime * 0.21 + index) * 0.035;
-      const size = 0.1 + rise * 0.17;
-      puff.scale.set(size * 1.25, size, size);
+      puff.position.x = Math.sin(clock.elapsedTime * 0.34 + index * 1.7) * (0.05 + rise * 0.1);
+      puff.position.z = Math.cos(clock.elapsedTime * 0.21 + index) * 0.05;
+      // Grow and fade as it climbs, so puffs dissolve instead of popping out.
+      const size = 0.22 + life * 0.55;
+      puff.scale.set(size, size, size);
+      const material = (puff as unknown as { material: { opacity: number } }).material;
+      material.opacity = Math.sin(Math.min(1, life * 3.2) * Math.PI * 0.5) * (1 - life) * 0.85;
     });
   });
 
   return (
     <group ref={group} position={[0, 1.02, 0]}>
-      {[0, 1, 2].map((index) => (
-        <mesh key={index}>
-          <sphereGeometry args={[1, 9, 6]} />
-          <meshBasicMaterial color="#eaf2f3" transparent opacity={0.24 - index * 0.035} depthWrite={false} />
-        </mesh>
+      {[0, 1, 2, 3, 4].map((index) => (
+        <sprite key={index}>
+          <spriteMaterial map={texture} transparent depthWrite={false} opacity={0} fog />
+        </sprite>
       ))}
     </group>
   );
@@ -58,8 +107,9 @@ function Window({ position, rotation = [0, 0, 0], round = false }: { position: V
           </mesh>
           <mesh position={[0, -0.072, 0]}>
             <cylinderGeometry args={[0.29, 0.29, 0.035, 20]} />
-            <meshStandardMaterial color="#f8cb73" emissive="#f6a83d" emissiveIntensity={1.35} roughness={0.28} />
+            <meshStandardMaterial color="#ffdc9b" emissive="#ffab3c" emissiveIntensity={2.1} roughness={0.28} />
           </mesh>
+          <Glow position={[0, -0.16, 0]} scale={0.72} opacity={0.34} />
           <mesh position={[0, -0.097, 0]}><boxGeometry args={[0.045, 0.61, 0.05]} /><meshStandardMaterial color="#fff0c9" roughness={0.75} /></mesh>
           <mesh position={[0, -0.098, 0]} rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.045, 0.61, 0.05]} /><meshStandardMaterial color="#fff0c9" roughness={0.75} /></mesh>
         </>
@@ -71,13 +121,14 @@ function Window({ position, rotation = [0, 0, 0], round = false }: { position: V
           </mesh>
           <mesh position={[0, 0, 0.072]}>
             <boxGeometry args={[0.68, 0.68, 0.055]} />
-            <meshStandardMaterial color="#f7d48a" emissive="#f2a93c" emissiveIntensity={1.15} roughness={0.32} />
+            <meshStandardMaterial color="#ffd98f" emissive="#f6a63a" emissiveIntensity={1.9} roughness={0.32} />
           </mesh>
+          <Glow position={[0, 0, 0.18]} scale={0.8} opacity={0.32} />
           <mesh position={[0, 0, 0.112]}><boxGeometry args={[0.055, 0.73, 0.05]} /><meshStandardMaterial color="#fff4db" roughness={0.75} /></mesh>
           <mesh position={[0, 0, 0.112]}><boxGeometry args={[0.73, 0.055, 0.05]} /><meshStandardMaterial color="#fff4db" roughness={0.75} /></mesh>
           <mesh position={[0, -0.5, 0.09]} scale={[1.2, 0.28, 0.9]} castShadow>
             <sphereGeometry args={[0.42, 12, 7]} />
-            <meshStandardMaterial color="#f9fdff" roughness={0.98} />
+            <meshStandardMaterial color="#ebf1f7" roughness={0.98} />
           </mesh>
         </>
       )}
@@ -116,7 +167,8 @@ function Lantern({ position }: { position: Vec3 }) {
         <boxGeometry args={[0.22, 0.28, 0.18]} />
         <meshStandardMaterial color="#ffd990" emissive="#ffad3b" emissiveIntensity={2.4} transparent opacity={0.9} roughness={0.22} />
       </mesh>
-      <pointLight position={[0, -0.14, 0.18]} color="#ffbd62" intensity={0.7} distance={3.2} decay={2} />
+      <Glow position={[0, -0.14, 0.06]} scale={0.6} opacity={0.6} />
+      <pointLight position={[0, -0.3, 0.18]} color="#ffbd62" intensity={1.5} distance={4.2} decay={2} />
     </group>
   );
 }
@@ -153,9 +205,9 @@ export function House({ position, rotation = 0, wallColor, roofColor, doorColor,
               <primitive attach="geometry" object={roofGeometry} />
               <meshStandardMaterial color={roofColor} roughness={0.82} />
             </mesh>
-            <mesh position={[side * 0.91, 3.34, -0.02]} rotation={[0, 0, side * -0.55]} castShadow receiveShadow>
+            <mesh position={[side * 0.82, 3.36, -0.02]} rotation={[0, 0, side * -0.55]} castShadow receiveShadow>
               <primitive attach="geometry" object={snowRoofGeometry} />
-              <meshStandardMaterial color="#f9fcff" roughness={0.96} />
+              <meshStandardMaterial color="#eaf1f7" roughness={0.96} />
             </mesh>
             {[-1.15, -0.38, 0.38, 1.15].map((z) => (
               <mesh key={z} position={[side * 0.93, 3.22, z]} rotation={[0, 0, side * -0.55]} castShadow>
@@ -163,15 +215,27 @@ export function House({ position, rotation = 0, wallColor, roofColor, doorColor,
                 <meshStandardMaterial color="#503d35" roughness={0.9} transparent opacity={0.42} />
               </mesh>
             ))}
+            {/* Rolled lip where the snow curls over the eave — the single
+                detail that turns a flat slab into a pillow of snow. */}
+            <mesh position={[side * 1.7, 2.79, -0.02]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+              <capsuleGeometry args={[0.095, 3.86, 4, 8]} />
+              <meshStandardMaterial color="#eef4f9" roughness={0.97} />
+            </mesh>
+            <Icicles side={side} />
           </group>
         ))}
+        {/* Snow ridge sitting along the peak. */}
+        <mesh position={[0, 3.99, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+          <capsuleGeometry args={[0.145, 3.62, 4, 10]} />
+          <meshStandardMaterial color="#f0f5fa" roughness={0.97} />
+        </mesh>
         <mesh position={[0, 3.82, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.095, 0.095, 3.95, 8]} />
           <meshStandardMaterial color="#694a37" roughness={0.92} />
         </mesh>
         <mesh position={[0, 3.91, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.12, 0.14, 3.7, 8]} />
-          <meshStandardMaterial color="#f7fbff" roughness={1} />
+          <meshStandardMaterial color="#e8eff6" roughness={1} />
         </mesh>
 
         <mesh position={[0, 3.05, 1.565]} rotation={[Math.PI / 2, 0, Math.PI / 2]} castShadow>
@@ -224,9 +288,9 @@ export function House({ position, rotation = 0, wallColor, roofColor, doorColor,
               <meshStandardMaterial color="#74483d" roughness={1} />
             </mesh>
           ))}
-          <mesh position={[0, 0.91, 0]} scale={[1.15, 0.22, 1.15]} castShadow>
-            <sphereGeometry args={[0.43, 12, 7]} />
-            <meshStandardMaterial color="#fbfdff" roughness={1} />
+          <mesh position={[0, 0.88, 0]} scale={[0.78, 0.3, 0.82]} castShadow>
+            <sphereGeometry args={[0.43, 14, 8]} />
+            <meshStandardMaterial color="#ecf2f8" roughness={1} />
           </mesh>
           <ChimneySmoke />
         </group>

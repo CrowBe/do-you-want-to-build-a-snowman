@@ -13,15 +13,15 @@ export const SNOWPERSON_WORLD_SCALE = 0.72;
 export const SNOWPERSON_DRAFT_SCALE = 0.68;
 export const SNOW_LAYERS_REQUIRED = 3;
 
-export const CAMERA_DISTANCE = 10.8;
-export const CAMERA_HEIGHT = 7.4;
-export const CAMERA_LOOK_HEIGHT = 0.82;
+export const CAMERA_DISTANCE = 12.2;
+export const CAMERA_HEIGHT = 8.6;
+export const CAMERA_LOOK_HEIGHT = 1.05;
 export const CAMERA_SMOOTHING = 4.8;
 export const CAMERA_INITIAL_YAW = Math.PI - 0.55;
-export const CAMERA_MIN_DISTANCE = 7.4;
-export const CAMERA_MAX_DISTANCE = 14;
-export const CAMERA_MIN_HEIGHT = 5.2;
-export const CAMERA_MAX_HEIGHT = 11.8;
+export const CAMERA_MIN_DISTANCE = 8;
+export const CAMERA_MAX_DISTANCE = 15.5;
+export const CAMERA_MIN_HEIGHT = 5.6;
+export const CAMERA_MAX_HEIGHT = 12.6;
 export const CAMERA_PORTRAIT_DISTANCE_BOOST = 0.2;
 export const CAMERA_PORTRAIT_HEIGHT_BOOST = 0.85;
 export const CAMERA_ORBIT_SENSITIVITY = 0.005;
@@ -51,9 +51,12 @@ export const PLAYER_START_POSITION = [0, 0.12, -2.4] as const;
 
 export const VILLAGE_PALETTE = {
   sky: "#9bd4eb",
+  /** Hazy band the distant ridges and the far snowfield dissolve into. */
+  horizon: "#dfeef4",
   snow: "#f7fbff",
   snowShadow: "#c9e2ee",
-  path: "#c2b28f",
+  /** Trodden snow, not bare earth: trails read as worn rather than muddy. */
+  path: "#ded9cd",
   navy: "#17334d",
   berry: "#d94b5f",
   pine: "#326b58",

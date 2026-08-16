@@ -49,7 +49,7 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
             radius={0.62}
             scale={[1.07, 0.94, 1.01]}
             rotation={[0.03, 0.08, -0.035]}
-            color="#f8fcff"
+            color="#e9f0f6"
           />
           <mesh position={[0, 0.11, 0]} scale={[1, 0.2, 0.86]} castShadow receiveShadow>
             <sphereGeometry args={[0.66, 16, 8]} />
@@ -75,7 +75,7 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
             radius={0.39}
             scale={[1.01, 0.98, 1.02]}
             rotation={[0.02, 0.09, -0.025]}
-            color="#fbfdff"
+            color="#ecf2f8"
           />
           {[-1, 1].map((side) => (
             <group key={side}>
@@ -85,7 +85,7 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
               </mesh>
               <mesh position={[side * 0.122, 1.958, 0.386]}>
                 <sphereGeometry args={[0.011, 6, 5]} />
-                <meshBasicMaterial color="#ffffff" />
+                <meshBasicMaterial color="#eef4f9" />
               </mesh>
             </group>
           ))}
@@ -98,7 +98,7 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
           {[[-0.27, 2.11, -0.03, 0.067], [0.2, 2.14, -0.06, 0.052]].map(([x, y, z, size], index) => (
             <mesh key={index} position={[x, y, z]} scale={[1.1, 0.7, 1]} castShadow>
               <sphereGeometry args={[size, 8, 6]} />
-              <meshStandardMaterial color="#ffffff" roughness={1} />
+              <meshStandardMaterial color="#eef4f9" roughness={1} />
             </mesh>
           ))}
         </>

@@ -46,7 +46,7 @@ function LittlePine({ scale = 1 }: { scale?: number }) {
           </mesh>
           <mesh position={[0, y + 0.18, 0]} scale={[1, 0.2, 1]} castShadow>
             <coneGeometry args={[0.64 - index * 0.12, 1, 8]} />
-            <meshStandardMaterial color="#f8fcff" roughness={1} />
+            <meshStandardMaterial color="#e9f0f6" roughness={1} />
           </mesh>
         </group>
       ))}
@@ -86,7 +86,7 @@ function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
       <RisingPiece position={[0, -0.14, 17.5]} delay={0} revealedAt={segment.revealedAt}>
         <mesh receiveShadow>
           <boxGeometry args={[12, 0.3, 7]} />
-          <meshStandardMaterial color="#eef9fc" roughness={1} />
+          <meshStandardMaterial color="#e2eaf2" roughness={1} />
         </mesh>
       </RisingPiece>
       <RisingPiece position={[0, 0.03, 16.8]} delay={0.16} revealedAt={segment.revealedAt}>
@@ -102,7 +102,7 @@ function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
         </mesh>
         <mesh position={[0, 0.1, 0]} scale={[1.25, 0.08, 0.82]}>
           <cylinderGeometry args={[1.2, 1.2, 0.12, 24]} />
-          <meshStandardMaterial color="#dff7fb" transparent opacity={0.72} roughness={0.2} />
+          <meshStandardMaterial color="#d6e7f0" transparent opacity={0.72} roughness={0.2} />
         </mesh>
       </RisingPiece>
       <RisingPiece position={[-3.7, 0, 18.6]} delay={0.45} revealedAt={segment.revealedAt}>
@@ -116,7 +116,7 @@ function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
         </mesh>
         <mesh position={[0, 3.02, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.85, 0.25, 0.85]} castShadow>
           <coneGeometry args={[2.2, 1.35, 4]} />
-          <meshStandardMaterial color="#ffffff" roughness={1} />
+          <meshStandardMaterial color="#eef4f9" roughness={1} />
         </mesh>
         <mesh position={[0, 0.72, -1.27]} castShadow>
           <boxGeometry args={[0.68, 1.4, 0.08]} />
@@ -184,7 +184,7 @@ function FrostfairMarket({ segment }: { segment: VillageSegmentState }) {
       <RisingPiece position={[17.5, -0.14, 5]} delay={0} revealedAt={segment.revealedAt}>
         <mesh receiveShadow>
           <boxGeometry args={[7, 0.3, 12]} />
-          <meshStandardMaterial color="#f4fbfd" roughness={1} />
+          <meshStandardMaterial color="#e6edf4" roughness={1} />
         </mesh>
       </RisingPiece>
       <RisingPiece position={[16.6, 0.03, 5]} delay={0.15} revealedAt={segment.revealedAt}>

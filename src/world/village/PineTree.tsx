@@ -21,7 +21,7 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
         </mesh>
         <mesh position={[0, 0.28, 0]} scale={[1.22, 0.34, 1.05]} castShadow receiveShadow>
           <dodecahedronGeometry args={[0.42, 0]} />
-          <meshStandardMaterial color="#f5fbfd" roughness={1} />
+          <meshStandardMaterial color="#e6edf4" roughness={1} />
         </mesh>
 
         {LAYERS.map((layer, index) => {
@@ -30,7 +30,7 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
             <group key={layer.y} rotation={[0, twist, 0]}>
               <mesh position={[0, layer.y, 0]} rotation={[0.02 * (index % 2 ? -1 : 1), 0, 0]} castShadow receiveShadow>
                 <coneGeometry args={[layer.radius, layer.height, 9]} />
-                <meshStandardMaterial color={index % 2 ? "#2e6555" : "#275b4e"} roughness={0.96} />
+                <meshStandardMaterial color={index % 2 ? "#2b6353" : "#1f4f43"} roughness={0.96} />
               </mesh>
               {[-1, 1].map((clump, clumpIndex) => {
                 const angle = twist + clump * 1.85;
@@ -45,13 +45,13 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
                     receiveShadow
                   >
                     <sphereGeometry args={[1, 12, 7]} />
-                    <meshStandardMaterial color={clumpIndex === 1 ? "#f8fcff" : "#edf7fb"} roughness={0.98} />
+                    <meshStandardMaterial color={clumpIndex === 1 ? "#f0f5fa" : "#e4ecf4"} roughness={0.98} />
                   </mesh>
                 );
               })}
               <mesh position={[0, layer.y - layer.height * 0.22, 0]} rotation={[0, twist * -0.6, 0]} castShadow>
                 <coneGeometry args={[layer.radius * 0.72, layer.height * 0.68, 8]} />
-                <meshStandardMaterial color="#34705d" roughness={0.97} />
+                <meshStandardMaterial color="#39795f" roughness={0.97} />
               </mesh>
             </group>
           );
@@ -59,7 +59,7 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
 
         <mesh position={[0, 3.68, 0]} scale={[0.38, 0.22, 0.38]} castShadow>
           <dodecahedronGeometry args={[0.65, 1]} />
-          <meshStandardMaterial color="#f9fdff" roughness={1} />
+          <meshStandardMaterial color="#ebf1f7" roughness={1} />
         </mesh>
       </group>
     </RigidBody>
