@@ -49,6 +49,19 @@ export interface MaterialDefinition {
   traits: MaterialTrait[];
   spawnZone: SpawnZoneId;
   requiresSegment?: VillageSegmentId;
+  /**
+   * This material's share of a snow friend's identity. What it means depends on
+   * the slot the material fills, and between them the four slots name a
+   * character nobody else can have — see `snowpeople/building/identity.ts`.
+   *
+   * - `nose`: the stem of their given name, "Pip"
+   * - `headwear`: the ending on it, "kin" → Pipkin
+   * - `arm`: one syllable of the family name, "bram" + "whisk" → Bramwhisk
+   * - `accessory`: their title outright, "the Button-Bright"
+   */
+  identity: string;
+  /** Arms only: the family name when a friend has two of this same arm. */
+  identityPair?: string;
 }
 
 export type VillageSegmentId =

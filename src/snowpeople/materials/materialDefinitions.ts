@@ -13,6 +13,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#f28b38",
     accent: "#3f8c4a",
     traits: ["bright", "jolly"],
+    identity: "Pip",
     spawnZone: "garden",
   }),
   defineMaterial({
@@ -25,6 +26,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#8d5f3b",
     accent: "#60412c",
     traits: ["woodland", "curious"],
+    identity: "Cobb",
     spawnZone: "trees",
   }),
   defineMaterial({
@@ -37,6 +39,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#7a5134",
     accent: "#b07d50",
     traits: ["woodland"],
+    identity: "Twig",
     spawnZone: "trees",
   }),
   defineMaterial({
@@ -49,6 +52,8 @@ export const MATERIAL_DEFINITIONS = [
     color: "#765037",
     accent: "#4d7252",
     traits: ["strong", "woodland"],
+    identity: "bram",
+    identityPair: "Bramblewick",
     spawnZone: "trees",
   }),
   defineMaterial({
@@ -61,6 +66,8 @@ export const MATERIAL_DEFINITIONS = [
     color: "#d69547",
     accent: "#6f4c2c",
     traits: ["helper", "jolly"],
+    identity: "whisk",
+    identityPair: "Whiskaway",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -73,6 +80,8 @@ export const MATERIAL_DEFINITIONS = [
     color: "#bc8451",
     accent: "#815538",
     traits: ["curious", "helper"],
+    identity: "ladle",
+    identityPair: "Ladleton",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -85,6 +94,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#d94b5f",
     accent: "#fff0d5",
     traits: ["cozy", "jolly"],
+    identity: "kin",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -97,6 +107,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#4e91c8",
     accent: "#d9edf8",
     traits: ["strong", "helper"],
+    identity: "sy",
     spawnZone: "garden",
   }),
   defineMaterial({
@@ -109,6 +120,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#64788a",
     accent: "#bdd0dc",
     traits: ["curious", "fancy"],
+    identity: "ling",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -121,6 +133,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#f2b84b",
     accent: "#d94b5f",
     traits: ["cozy", "bright"],
+    identity: "the Sunny-Scarfed",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -133,6 +146,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#283c4d",
     accent: "#536e7f",
     traits: ["jolly"],
+    identity: "the Button-Bright",
     spawnZone: "houses",
   }),
   defineMaterial({
@@ -145,6 +159,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#ef7fa0",
     accent: "#f7e98f",
     traits: ["fancy", "bright"],
+    identity: "the Frost-Flowered",
     spawnZone: "woodlandGlade",
     requiresSegment: "woodland-glade",
   }),
@@ -158,6 +173,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#f0bf4d",
     accent: "#e76862",
     traits: ["jolly", "fancy"],
+    identity: "the Jingle-Hearted",
     spawnZone: "frostfairMarket",
     requiresSegment: "frostfair-market",
   }),
@@ -171,6 +187,8 @@ export const MATERIAL_DEFINITIONS = [
     color: "#b9b2a4",
     accent: "#7f9aa4",
     traits: ["curious", "strong"],
+    identity: "tide",
+    identityPair: "Tidewash",
     spawnZone: "mistlightHarbour",
     requiresSegment: "mistlight-harbour",
   }),
@@ -184,6 +202,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#e8d7c2",
     accent: "#5b3520",
     traits: ["cozy", "helper"],
+    identity: "othy",
     spawnZone: "emberlightHollow",
     requiresSegment: "emberlight-hollow",
   }),
@@ -197,6 +216,7 @@ export const MATERIAL_DEFINITIONS = [
     color: "#a8d8ff",
     accent: "#fff0a6",
     traits: ["bright", "fancy"],
+    identity: "the Star-Bearer",
     spawnZone: "starfallOverlook",
     requiresSegment: "starfall-overlook",
   }),
