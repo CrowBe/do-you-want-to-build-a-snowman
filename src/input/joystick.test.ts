@@ -28,7 +28,17 @@ describe("floating joystick", () => {
     const justLive = knobToMove(RADIUS * (JOYSTICK_DEADZONE + 0.001), 0, RADIUS);
     expect(Math.hypot(justLive.x, justLive.y)).toBeLessThan(0.01);
     const halfway = knobToMove(RADIUS * ((1 + JOYSTICK_DEADZONE) / 2), 0, RADIUS);
-    expect(Math.hypot(halfway.x, halfway.y)).toBeCloseTo(0.5);
+    expect(Math.hypot(halfway.x, halfway.y)).toBeGreaterThan(0.4);
+    expect(Math.hypot(halfway.x, halfway.y)).toBeLessThan(0.5);
+  });
+
+  /**
+   * The eased response is what takes the stick's sensitivity down: gentler
+   * through the middle of the travel, unchanged where it matters for speed.
+   */
+  it("gives about a tenth less than straight travel through the middle", () => {
+    const halfway = knobToMove(RADIUS * ((1 + JOYSTICK_DEADZONE) / 2), 0, RADIUS);
+    expect(Math.hypot(halfway.x, halfway.y)).toBeCloseTo(0.45, 2);
   });
 
   it("holds the drawn knob inside the stick", () => {

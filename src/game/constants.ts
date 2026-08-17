@@ -42,11 +42,16 @@ export const CAMERA_PORTRAIT_HEIGHT_BOOST = 0.6;
 export const CAMERA_PORTRAIT_LOOK_LIFT = 0.9;
 /** Raising the camera also draws it in, so a top-down angle does not shrink the child. */
 export const CAMERA_PITCH_PULL_IN = 0.18;
-export const CAMERA_ORBIT_SENSITIVITY = 0.005;
-export const CAMERA_PITCH_SENSITIVITY = 0.013;
-export const CAMERA_ZOOM_SENSITIVITY = 0.008;
+/**
+ * Camera gesture sensitivities, all taken down 10% from where they started: a
+ * drag that used to swing the village round now moves it about a tenth less, so
+ * a thumb-flick reads as a look rather than a spin.
+ */
+export const CAMERA_ORBIT_SENSITIVITY = 0.0045;
+export const CAMERA_PITCH_SENSITIVITY = 0.0117;
+export const CAMERA_ZOOM_SENSITIVITY = 0.0072;
 /** Pinch distance is in pixels, the same units the wheel delta arrives in. */
-export const CAMERA_PINCH_SENSITIVITY = 1.9;
+export const CAMERA_PINCH_SENSITIVITY = 1.71;
 /**
  * One thumb cannot steer and orbit at once, so the camera swings itself behind a
  * thumb-steered child. It waits out deliberate look-arounds first.
@@ -55,6 +60,14 @@ export const CAMERA_AUTO_ALIGN_DELAY = 1.1;
 export const CAMERA_AUTO_ALIGN_RATE = 1.7;
 
 export const WORLD_HALF_SIZE = 14;
+
+/**
+ * How many point lights exist, ever. The count is fixed because three.js keys
+ * shader programs on it: mounting one more light recompiles every material in
+ * the scene, which is what used to make opening a new place stall for seconds.
+ * Lamps claim from the pool instead — see `src/rendering/lightPool.ts`.
+ */
+export const POINT_LIGHT_BUDGET = 12;
 
 export const MATERIAL_SPAWN_COUNTS = {
   carrot: 2,

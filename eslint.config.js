@@ -18,4 +18,14 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  {
+    // Tooling that runs in node rather than in the game. Some of it also holds
+    // callbacks that are evaluated inside the page, so both sets of globals are
+    // legitimately in scope here.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 );

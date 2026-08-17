@@ -83,4 +83,6 @@ Three decisions exist because a phone has one thumb and no hover:
 
 The player controller and model are intentionally separate: `src/player/Player.tsx` owns physics, interaction, and animation timing, while `src/player/ChildModel.tsx` owns the child’s layered geometry and named articulation points.
 
+**No component may mount a light.** Three.js keys shader programs on the number of lights in the scene, so mounting one recompiles every material there is — and since nothing here shares a material, opening a new place used to recompile thousands of shaders inside one frame and stall for seconds. Lamps, ovens, braziers and gates *claim* from the fixed pool in [`src/rendering/lightPool.ts`](src/rendering/lightPool.ts) instead, and [`PointLightPool`](src/rendering/PointLightPool.tsx) lights the claims nearest the camera. `npm run perf:census` fails if the light count ever moves again. [docs/performance.md](docs/performance.md) has the measurements and what is still outstanding.
+
 `src/rendering/GameCanvas.tsx` creates Three.js's asynchronous `WebGPURenderer` through React Three Fiber. The renderer uses WebGPU when available and its WebGL 2 backend otherwise. R3F is used as the scene composition layer; mutable frame work stays in small adapters such as `Player`, `FollowCamera`, and `SnowPersonActor`.

@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
+import { PooledLight } from "../../../rendering/PointLightPool";
 import {
   Crate,
   Glow,
@@ -107,7 +108,7 @@ function FishingHut() {
           <meshStandardMaterial color="#ffd98f" emissive="#f6a63a" emissiveIntensity={2.2} roughness={0.3} />
         </mesh>
         <Glow position={[0, 0, -0.18]} color="#ffc46a" scale={1.2} opacity={0.44} />
-        <pointLight position={[0, 0, -0.5]} color="#ffbd62" intensity={1.8} distance={5} decay={2} />
+        <PooledLight position={[0, 0, -0.5]} color="#ffbd62" intensity={1.8} distance={5} />
       </group>
       {/* Net hung out to dry along one wall. */}
       {Array.from({ length: 6 }, (_, index) => (
@@ -153,7 +154,7 @@ function HarbourLamp() {
       <group ref={halo}>
         <Glow position={[0, 2.78, 0]} color="#7fd8e8" scale={3.4} opacity={0.5} />
       </group>
-      <pointLight position={[0, 2.78, 0]} color="#8fdcea" intensity={5} distance={9} decay={2} />
+      <PooledLight position={[0, 2.78, 0]} color="#8fdcea" intensity={5} distance={9} />
     </group>
   );
 }

@@ -1,5 +1,6 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
+import { PooledLight } from "../../../rendering/PointLightPool";
 import {
   Brazier,
   Glow,
@@ -72,7 +73,7 @@ function Lodge() {
           <meshStandardMaterial color="#ffd98f" emissive="#f6a63a" emissiveIntensity={2.1} roughness={0.32} />
         </mesh>
         <Glow position={[0, 0, -0.16]} color="#ffc46a" scale={1.1} opacity={0.4} />
-        <pointLight position={[0, 0, -0.4]} color="#ffbd62" intensity={1.6} distance={4.4} decay={2} />
+        <PooledLight position={[0, 0, -0.4]} color="#ffbd62" intensity={1.6} distance={4.4} />
       </group>
       {/* Firewood stacked under the eave. */}
       <group position={[-1.72, 0, -0.4]} rotation={[0, Math.PI / 2, 0]}>

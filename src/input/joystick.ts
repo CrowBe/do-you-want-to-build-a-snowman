@@ -7,6 +7,16 @@ import type { MoveInput } from "./inputController";
 export const JOYSTICK_DEADZONE = 0.16;
 
 /**
+ * Bend in the stick's response, which takes its sensitivity down about 10%.
+ *
+ * A straight mapping made small pushes cover more ground than a thumb expects,
+ * so the travel is eased: roughly a tenth less output through the middle of the
+ * stick, tapering to none at the rim, which leaves top speed exactly where it
+ * was. Sensitivity comes down without the child getting slower.
+ */
+export const JOYSTICK_RESPONSE_CURVE = 1.15;
+
+/**
  * Turns a knob offset, in pixels from the stick's anchor, into a move vector.
  *
  * The live part of the travel is re-spread over the full range, so the deadzone
@@ -20,7 +30,8 @@ export const knobToMove = (offsetX: number, offsetY: number, radius: number): Mo
   const magnitude = Math.min(1, length / radius);
   if (magnitude <= JOYSTICK_DEADZONE) return { x: 0, y: 0 };
 
-  const strength = (magnitude - JOYSTICK_DEADZONE) / (1 - JOYSTICK_DEADZONE);
+  const travel = (magnitude - JOYSTICK_DEADZONE) / (1 - JOYSTICK_DEADZONE);
+  const strength = travel ** JOYSTICK_RESPONSE_CURVE;
   return {
     x: (offsetX / length) * strength,
     y: (-offsetY / length) * strength,

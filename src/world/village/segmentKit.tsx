@@ -8,6 +8,7 @@ import {
   type MeshBasicMaterial,
 } from "three";
 import type { Vec3 } from "../../game/types";
+import { PooledLight } from "../../rendering/PointLightPool";
 import { getGlowTexture } from "../../rendering/proceduralTextures";
 
 /**
@@ -150,12 +151,12 @@ export function LanternPost({
         <coneGeometry args={[0.27, 0.25, 4]} />
         <meshStandardMaterial color="#31576a" roughness={0.75} />
       </mesh>
-      <mesh position={[0, height + 0.3, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.9, 0.34, 0.9]} castShadow>
+      <mesh position={[0, height + 0.3, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.9, 0.34, 0.9]}>
         <coneGeometry args={[0.26, 0.24, 4]} />
         <meshStandardMaterial color="#eef4f9" roughness={1} />
       </mesh>
       <Glow position={[0, height, 0]} color={color} scale={1.35} opacity={0.5} />
-      {light ? <pointLight position={[0, height - 0.1, 0]} color={color} intensity={2.2} distance={5.6} decay={2} /> : null}
+      {light ? <PooledLight position={[0, height - 0.1, 0]} color={color} intensity={2.2} distance={5.6} /> : null}
     </group>
   );
 }
@@ -175,7 +176,7 @@ export function LittlePine({ scale = 1, tint = 0 }: { scale?: number; tint?: num
             <coneGeometry args={[0.72 - index * 0.13, 1.15 - index * 0.12, 8]} />
             <meshStandardMaterial color={greens[(index + tint) % greens.length]} roughness={0.95} flatShading />
           </mesh>
-          <mesh position={[0, y + 0.2, 0]} scale={[1, 0.22, 1]} castShadow>
+          <mesh position={[0, y + 0.2, 0]} scale={[1, 0.22, 1]}>
             <coneGeometry args={[0.66 - index * 0.12, 1, 8]} />
             <meshStandardMaterial color="#e9f0f6" roughness={1} flatShading />
           </mesh>
@@ -353,7 +354,7 @@ export function Brazier({ color = "#ff9a45", scale = 1 }: { color?: string; scal
         ))}
       </group>
       <Glow position={[0, 0.7, 0]} color={color} scale={2.6} opacity={0.55} />
-      <pointLight position={[0, 0.85, 0]} color={color} intensity={4.2} distance={7.5} decay={2} />
+      <PooledLight position={[0, 0.85, 0]} color={color} intensity={4.2} distance={7.5} />
     </group>
   );
 }
@@ -417,12 +418,13 @@ export function Bunting({
       })}
       {/* Flipped point-down: a cone's apex is at the top by default, which hangs
           each flag off a single point and reads as confetti in mid-air. */}
+      {/* Flags hang well above anything their shadows would land on, so they
+          stay out of the shadow pass — eleven of them per string adds up. */}
       {flags.map((flag, index) => (
         <mesh
           key={index}
           position={[flag.position[0], flag.position[1] - 0.15, flag.position[2]]}
           rotation={[0, angle, Math.PI + flag.tilt]}
-          castShadow
         >
           <coneGeometry args={[0.13, 0.3, 3]} />
           <meshStandardMaterial color={flag.color} roughness={0.9} side={2} />
@@ -447,7 +449,7 @@ export function SnowBench({ length = 1.7, snow = true }: { length?: number; snow
         </mesh>
       ))}
       {snow ? (
-        <mesh position={[0, 0.52, 0]} scale={[length * 0.47, 0.06, 0.24]} castShadow>
+        <mesh position={[0, 0.52, 0]} scale={[length * 0.47, 0.06, 0.24]}>
           <sphereGeometry args={[1, 14, 8]} />
           <meshStandardMaterial color="#eef4f9" roughness={1} />
         </mesh>
@@ -465,12 +467,12 @@ export function Crate({ size = 0.6, color = "#9a7048" }: { size?: number; color?
         <meshStandardMaterial color={color} roughness={0.95} />
       </mesh>
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[0, size / 2, side * size * 0.46]} castShadow>
+        <mesh key={side} position={[0, size / 2, side * size * 0.46]}>
           <boxGeometry args={[size * 1.02, size * 0.14, 0.02]} />
           <meshStandardMaterial color="#7a5637" roughness={1} />
         </mesh>
       ))}
-      <mesh position={[0, size + 0.02, 0]} scale={[size * 0.5, size * 0.1, size * 0.46]} castShadow>
+      <mesh position={[0, size + 0.02, 0]} scale={[size * 0.5, size * 0.1, size * 0.46]}>
         <sphereGeometry args={[1, 12, 8]} />
         <meshStandardMaterial color="#eef4f9" roughness={1} />
       </mesh>
