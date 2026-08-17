@@ -5,6 +5,7 @@ import { MATERIAL_GLOW_FAR, MATERIAL_GLOW_NEAR } from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
 import type { WorldMaterial } from "../../game/types";
 import { playerRuntime } from "../../player/playerRuntime";
+import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { getMaterial } from "../../snowpeople/materials/materialDefinitions";
 import { gatherRuntime } from "./gatherRuntime";
 import { getRestPose } from "./restPoses";
@@ -98,14 +99,21 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
     <group>
       {/* Ground marks stay behind while the treasure lifts away. */}
       <group position={[item.position[0], surfaceY, item.position[2]]} rotation={[0, item.rotation, 0]}>
+        {/* The scuff and the glow ring are faded per treasure by the frame
+            callback above, so both materials have to stay private — written as
+            JSX rather than taken from `surfaces`. Shared, every treasure in the
+            village would brighten as the child neared any one of them. */}
         {nest > 0 ? (
-          <mesh position={[0, -0.014, 0]} scale={[nest * 1.15, 0.045, nest * 0.9]} receiveShadow>
-            <sphereGeometry args={[1, 14, 8]} />
+          <mesh
+            position={[0, -0.014, 0]}
+            scale={[nest * 1.15, 0.045, nest * 0.9]}
+            receiveShadow
+            geometry={shapes.sphere(1, 14, 8)}
+          >
             <meshStandardMaterial ref={nestMaterial} color="#dbe7f1" roughness={1} transparent opacity={NEST_OPACITY} />
           </mesh>
         ) : null}
-        <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.3, 0.46, 28]} />
+        <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]} geometry={shapes.ring(0.3, 0.46, 28)}>
           <meshBasicMaterial ref={glowMaterial} color="#dff7ff" transparent opacity={0.07} depthWrite={false} />
         </mesh>
       </group>
@@ -123,19 +131,30 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
             [0.24, 0.16, -0.1, 0.03],
             [0.09, 0.42, 0.03, 0.024],
           ].map(([x, y, z, size], index) => (
-            <mesh key={index} position={[x, y, z]} rotation={[0, index * 0.8, Math.PI / 4]} scale={[0.48, 1.45, 0.48]}>
-              <octahedronGeometry args={[size, 0]} />
-              <meshBasicMaterial color={index % 2 ? definition.accent : "#ffffff"} transparent opacity={0.86} depthWrite={false} />
-            </mesh>
+            <mesh
+              key={index}
+              position={[x, y, z]}
+              rotation={[0, index * 0.8, Math.PI / 4]}
+              scale={[0.48, 1.45, 0.48]}
+              geometry={shapes.octahedron(size, 0)}
+              material={surfaces.basic({
+                color: index % 2 ? definition.accent : "#ffffff",
+                transparent: true,
+                opacity: 0.86,
+                depthWrite: false,
+              })}
+            />
           ))}
         </group>
       </group>
 
       {/* Generous invisible tap target: small treasures still need a thumb-sized hit area. */}
-      <mesh position={[restPoint.x, restY + 0.14, restPoint.z]} onClick={onTap}>
-        <sphereGeometry args={[0.6, 10, 8]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      <mesh
+        position={[restPoint.x, restY + 0.14, restPoint.z]}
+        onClick={onTap}
+        geometry={shapes.sphere(0.6, 10, 8)}
+        material={surfaces.basic({ transparent: true, opacity: 0, depthWrite: false })}
+      />
     </group>
   );
 }

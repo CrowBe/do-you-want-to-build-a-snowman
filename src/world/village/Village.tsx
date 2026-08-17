@@ -1,6 +1,7 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { WORLD_HALF_SIZE } from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
+import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { BuildArea } from "./BuildArea";
 import { House } from "./House";
 import { PineTree } from "./PineTree";
@@ -11,26 +12,53 @@ import { villageWallColliders } from "./boundaries";
 import { HOUSES, LANTERNS, TREES } from "./villageLayout";
 import { Barrel, Fence, LogPile } from "./VillageProps";
 
+const SNOW = surfaces.standard({ color: "#e9f0f6", roughness: 1 });
+const SETTLED_SNOW = surfaces.standard({ color: "#edf3f9", roughness: 1 });
+const CAPPED_SNOW = surfaces.standard({ color: "#ecf2f8", roughness: 1 });
+const LAMP_TIMBER = surfaces.standard({ color: "#624936", roughness: 0.94 });
+const LAMP_GLASS = surfaces.standard({
+  color: "#ffd786",
+  emissive: "#ffae3d",
+  emissiveIntensity: 2.4,
+  roughness: 0.25,
+});
+
 function Garden() {
   return (
     <group position={[6.7, 0, -1.9]}>
-      <mesh position={[0, 0.08, 0]} receiveShadow><boxGeometry args={[4.3, 0.14, 3.2]} /><meshStandardMaterial color="#d4ebf3" roughness={1} /></mesh>
+      <mesh
+        position={[0, 0.08, 0]}
+        receiveShadow
+        geometry={shapes.box(4.3, 0.14, 3.2)}
+        material={surfaces.standard({ color: "#d4ebf3", roughness: 1 })}
+      />
       {[-1.25, -0.42, 0.42, 1.25].map((x) => (
         <group key={x} position={[x, 0.16, 0]}>
-          <mesh receiveShadow><boxGeometry args={[0.45, 0.12, 2.45]} /><meshStandardMaterial color="#9c7652" roughness={1} /></mesh>
+          <mesh
+            receiveShadow
+            geometry={shapes.box(0.45, 0.12, 2.45)}
+            material={surfaces.standard({ color: "#9c7652", roughness: 1 })}
+          />
           {[-0.8, 0, 0.8].map((z) => (
-            <mesh key={z} position={[0, 0.18, z]} castShadow><coneGeometry args={[0.12, 0.35, 6]} /><meshStandardMaterial color="#4f8a5f" roughness={1} /></mesh>
+            <mesh
+              key={z}
+              position={[0, 0.18, z]}
+              castShadow
+              geometry={shapes.cone(0.12, 0.35, 6)}
+              material={surfaces.standard({ color: "#4f8a5f", roughness: 1 })}
+            />
           ))}
         </group>
       ))}
       {[-2.12, 2.12].map((x) => (
         <group key={x} position={[x, 0.38, 0]}>
-          <mesh castShadow><boxGeometry args={[0.1, 0.76, 3.15]} /><meshStandardMaterial color="#72513b" roughness={0.98} /></mesh>
+          <mesh
+            castShadow
+            geometry={shapes.box(0.1, 0.76, 3.15)}
+            material={surfaces.standard({ color: "#72513b", roughness: 0.98 })}
+          />
           {[-1.35, 0, 1.35].map((z) => (
-            <mesh key={z} position={[0, 0.1, z]} scale={[1.5, 0.5, 1.5]} castShadow>
-              <sphereGeometry args={[0.09, 9, 6]} />
-              <meshStandardMaterial color="#e9f0f6" roughness={1} />
-            </mesh>
+            <mesh key={z} position={[0, 0.1, z]} scale={[1.5, 0.5, 1.5]} castShadow geometry={shapes.sphere(0.09, 9, 6)} material={SNOW} />
           ))}
         </group>
       ))}
@@ -41,14 +69,19 @@ function Garden() {
 function VillageLantern({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
   return (
     <group position={position} rotation={[0, rotation, 0]}>
-      <mesh position={[0, 1.15, 0]} castShadow><cylinderGeometry args={[0.07, 0.1, 2.3, 8]} /><meshStandardMaterial color="#624936" roughness={0.94} /></mesh>
-      <mesh position={[0.28, 2.18, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.055, 0.07, 0.6, 8]} /><meshStandardMaterial color="#624936" roughness={0.94} /></mesh>
-      <mesh position={[0.55, 1.91, 0]} castShadow><boxGeometry args={[0.34, 0.42, 0.3]} /><meshStandardMaterial color="#4b433a" roughness={0.72} /></mesh>
-      <mesh position={[0.55, 1.91, 0.161]}><boxGeometry args={[0.22, 0.29, 0.025]} /><meshStandardMaterial color="#ffd786" emissive="#ffae3d" emissiveIntensity={2.4} roughness={0.25} /></mesh>
-      <mesh position={[0.55, 1.91, -0.161]}><boxGeometry args={[0.22, 0.29, 0.025]} /><meshStandardMaterial color="#ffd786" emissive="#ffae3d" emissiveIntensity={2.4} roughness={0.25} /></mesh>
-      <mesh position={[0.731, 1.91, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[0.22, 0.29, 0.025]} /><meshStandardMaterial color="#ffd786" emissive="#ffae3d" emissiveIntensity={2.4} roughness={0.25} /></mesh>
-      <mesh position={[0.369, 1.91, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[0.22, 0.29, 0.025]} /><meshStandardMaterial color="#ffd786" emissive="#ffae3d" emissiveIntensity={2.4} roughness={0.25} /></mesh>
-      <mesh position={[0, 2.34, 0]} scale={[1.25, 0.26, 1.25]} castShadow><sphereGeometry args={[0.16, 9, 6]} /><meshStandardMaterial color="#ecf2f8" roughness={1} /></mesh>
+      <mesh position={[0, 1.15, 0]} castShadow geometry={shapes.cylinder(0.07, 0.1, 2.3, 8)} material={LAMP_TIMBER} />
+      <mesh position={[0.28, 2.18, 0]} rotation={[0, 0, Math.PI / 2]} castShadow geometry={shapes.cylinder(0.055, 0.07, 0.6, 8)} material={LAMP_TIMBER} />
+      <mesh
+        position={[0.55, 1.91, 0]}
+        castShadow
+        geometry={shapes.box(0.34, 0.42, 0.3)}
+        material={surfaces.standard({ color: "#4b433a", roughness: 0.72 })}
+      />
+      <mesh position={[0.55, 1.91, 0.161]} geometry={shapes.box(0.22, 0.29, 0.025)} material={LAMP_GLASS} />
+      <mesh position={[0.55, 1.91, -0.161]} geometry={shapes.box(0.22, 0.29, 0.025)} material={LAMP_GLASS} />
+      <mesh position={[0.731, 1.91, 0]} rotation={[0, Math.PI / 2, 0]} geometry={shapes.box(0.22, 0.29, 0.025)} material={LAMP_GLASS} />
+      <mesh position={[0.369, 1.91, 0]} rotation={[0, Math.PI / 2, 0]} geometry={shapes.box(0.22, 0.29, 0.025)} material={LAMP_GLASS} />
+      <mesh position={[0, 2.34, 0]} scale={[1.25, 0.26, 1.25]} castShadow geometry={shapes.sphere(0.16, 9, 6)} material={CAPPED_SNOW} />
     </group>
   );
 }
@@ -58,17 +91,40 @@ function VillageDetails() {
     <>
       <Garden />
       <group position={[2.7, 0, 2.2]}>
-        <mesh position={[0, 0.46, 0]} castShadow receiveShadow><cylinderGeometry args={[0.95, 1.12, 0.72, 14]} /><meshStandardMaterial color="#8298a1" roughness={0.96} /></mesh>
-        <mesh position={[0, 0.82, 0]} castShadow receiveShadow><torusGeometry args={[0.72, 0.17, 8, 18]} /><meshStandardMaterial color="#a6b4b8" roughness={0.94} /></mesh>
-        <mesh position={[0, 0.82, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.59, 24]} /><meshStandardMaterial color="#7fd0e1" emissive="#4aaac2" emissiveIntensity={0.24} metalness={0.04} roughness={0.22} /></mesh>
-        <mesh position={[0, 0.95, 0]} scale={[0.98, 0.13, 0.98]} castShadow><sphereGeometry args={[0.78, 16, 9]} /><meshStandardMaterial color="#edf3f9" roughness={1} /></mesh>
+        <mesh
+          position={[0, 0.46, 0]}
+          castShadow
+          receiveShadow
+          geometry={shapes.cylinder(0.95, 1.12, 0.72, 14)}
+          material={surfaces.standard({ color: "#8298a1", roughness: 0.96 })}
+        />
+        <mesh
+          position={[0, 0.82, 0]}
+          castShadow
+          receiveShadow
+          geometry={shapes.torus(0.72, 0.17, 8, 18)}
+          material={surfaces.standard({ color: "#a6b4b8", roughness: 0.94 })}
+        />
+        <mesh
+          position={[0, 0.82, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          geometry={shapes.circle(0.59, 24)}
+          material={surfaces.standard({
+            color: "#7fd0e1",
+            emissive: "#4aaac2",
+            emissiveIntensity: 0.24,
+            metalness: 0.04,
+            roughness: 0.22,
+          })}
+        />
+        <mesh position={[0, 0.95, 0]} scale={[0.98, 0.13, 0.98]} castShadow geometry={shapes.sphere(0.78, 16, 9)} material={SETTLED_SNOW} />
       </group>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 3.7, 0, -5.7]}>
-          <mesh position={[0, 0.45, 0]} castShadow><boxGeometry args={[1.55, 0.12, 0.48]} /><meshStandardMaterial color="#8b6647" /></mesh>
-          <mesh position={[-0.57, 0.22, 0]} castShadow><boxGeometry args={[0.12, 0.48, 0.42]} /><meshStandardMaterial color="#765037" /></mesh>
-          <mesh position={[0.57, 0.22, 0]} castShadow><boxGeometry args={[0.12, 0.48, 0.42]} /><meshStandardMaterial color="#765037" /></mesh>
-          <mesh position={[0, 0.55, 0]} scale={[0.98, 0.11, 0.3]} castShadow><sphereGeometry args={[0.8, 14, 8]} /><meshStandardMaterial color="#edf3f9" roughness={1} /></mesh>
+          <mesh castShadow position={[0, 0.45, 0]} geometry={shapes.box(1.55, 0.12, 0.48)} material={surfaces.standard({ color: "#8b6647" })} />
+          <mesh castShadow position={[-0.57, 0.22, 0]} geometry={shapes.box(0.12, 0.48, 0.42)} material={surfaces.standard({ color: "#765037" })} />
+          <mesh castShadow position={[0.57, 0.22, 0]} geometry={shapes.box(0.12, 0.48, 0.42)} material={surfaces.standard({ color: "#765037" })} />
+          <mesh position={[0, 0.55, 0]} scale={[0.98, 0.11, 0.3]} castShadow geometry={shapes.sphere(0.8, 14, 8)} material={SETTLED_SNOW} />
         </group>
       ))}
       {LANTERNS.map(([x, z, rotation]) => (

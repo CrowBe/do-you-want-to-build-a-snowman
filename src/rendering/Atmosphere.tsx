@@ -1,8 +1,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BackSide, Color, Object3D, type Group, type InstancedMesh } from "three";
+import { AdditiveBlending, BackSide, Color, Object3D, type InstancedMesh } from "three";
 import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
+import { InstancedProp, type PropInstance } from "./InstancedProp";
 import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
+import { shapes, surfaces } from "./sharedSurfaces";
 
 const flakeDummy = new Object3D();
 const treeDummy = new Object3D();
@@ -15,55 +17,84 @@ function hash(seed: number) {
 function SkyDome() {
   const texture = useMemo(() => getSkyGradientTexture(), []);
   return (
-    <mesh renderOrder={-1}>
-      <sphereGeometry args={[74, 32, 20]} />
-      <meshBasicMaterial map={texture} side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
-    </mesh>
+    <mesh
+      renderOrder={-1}
+      geometry={shapes.sphere(74, 32, 20)}
+      material={surfaces.basic({
+        map: texture,
+        side: BackSide,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false,
+      })}
+    />
   );
 }
+
+const RIDGE_RINGS = [
+  { count: 22, distance: 40, height: 5.4, radius: 7.6, color: "#9dbdd0", snow: "#dceaf2", spread: 3.2 },
+  { count: 20, distance: 52, height: 7.8, radius: 9.4, color: "#adc8d8", snow: "#e6f0f6", spread: 4.4 },
+  { count: 16, distance: 63, height: 10.6, radius: 12, color: "#bcd3e0", snow: "#eef5f9", spread: 5.5 },
+];
 
 /**
  * Three rings of ridges at increasing distance. Each ring is flatter, paler and
  * more fog-bound than the one in front, which is what reads as depth — the old
  * single ring of tall cones sat too close and cut hard silhouettes into the sky.
+ *
+ * Fifty-eight ridges, each a cone and a snow cap: 116 meshes on the horizon that
+ * never move, so they are two instanced meshes. Every cone is the same shape at a
+ * different size, which is what makes a unit cone and a per-instance scale work.
  */
 function DistantRidges() {
-  const rings = useMemo(
-    () => [
-      { count: 22, distance: 40, height: 5.4, radius: 7.6, color: "#9dbdd0", snow: "#dceaf2", spread: 3.2 },
-      { count: 20, distance: 52, height: 7.8, radius: 9.4, color: "#adc8d8", snow: "#e6f0f6", spread: 4.4 },
-      { count: 16, distance: 63, height: 10.6, radius: 12, color: "#bcd3e0", snow: "#eef5f9", spread: 5.5 },
-    ],
-    [],
-  );
+  const { rock, snow } = useMemo(() => {
+    const rock: PropInstance[] = [];
+    const snow: PropInstance[] = [];
+
+    RIDGE_RINGS.forEach((ring, ringIndex) => {
+      for (let index = 0; index < ring.count; index += 1) {
+        const seed = ringIndex * 100 + index;
+        const angle = (index / ring.count) * Math.PI * 2 + hash(seed) * 0.18;
+        const distance = ring.distance + (hash(seed * 3.1) - 0.5) * ring.spread * 2;
+        const height = ring.height * (0.72 + hash(seed * 5.7) * 0.62);
+        const radius = ring.radius * (0.78 + hash(seed * 2.3) * 0.5);
+        const turn = angle * 0.6 + hash(seed * 7.9);
+        const x = Math.sin(angle) * distance;
+        const z = Math.cos(angle) * distance;
+
+        // The ridge used to sit in a group turned about its foot, with the cones
+        // lifted inside it. A turn about Y leaves a straight-up offset where it
+        // was, so folding the group's rotation into each instance is exact.
+        rock.push({
+          position: [x, -2.2 + height * 0.45, z],
+          rotation: turn,
+          scale: [radius, height * 0.9, radius * 0.6],
+          color: ring.color,
+        });
+        snow.push({
+          position: [x, -2.2 + height * 0.76, z],
+          rotation: turn,
+          scale: [radius * 0.66 * 1.01, height * 0.62 * 0.42, radius * 0.66 * 0.61],
+          color: ring.snow,
+        });
+      }
+    });
+
+    return { rock, snow };
+  }, []);
 
   return (
     <group>
-      {rings.map((ring, ringIndex) =>
-        Array.from({ length: ring.count }, (_, index) => {
-          const seed = ringIndex * 100 + index;
-          const angle = (index / ring.count) * Math.PI * 2 + hash(seed) * 0.18;
-          const distance = ring.distance + (hash(seed * 3.1) - 0.5) * ring.spread * 2;
-          const height = ring.height * (0.72 + hash(seed * 5.7) * 0.62);
-          const radius = ring.radius * (0.78 + hash(seed * 2.3) * 0.5);
-          return (
-            <group
-              key={`${ringIndex}-${index}`}
-              position={[Math.sin(angle) * distance, -2.2, Math.cos(angle) * distance]}
-              rotation={[0, angle * 0.6 + hash(seed * 7.9), 0]}
-            >
-              <mesh position={[0, height * 0.45, 0]} scale={[1, 0.9, 0.6]}>
-                <coneGeometry args={[radius, height, 7]} />
-                <meshStandardMaterial color={ring.color} roughness={1} flatShading />
-              </mesh>
-              <mesh position={[0, height * 0.76, 0]} scale={[1.01, 0.42, 0.61]}>
-                <coneGeometry args={[radius * 0.66, height * 0.62, 7]} />
-                <meshStandardMaterial color={ring.snow} roughness={1} flatShading />
-              </mesh>
-            </group>
-          );
-        }),
-      )}
+      <InstancedProp
+        geometry={shapes.cone(1, 1, 7)}
+        material={surfaces.standard({ roughness: 1, flatShading: true })}
+        instances={rock}
+      />
+      <InstancedProp
+        geometry={shapes.cone(1, 1, 7)}
+        material={surfaces.standard({ roughness: 1, flatShading: true })}
+        instances={snow}
+      />
     </group>
   );
 }
@@ -134,22 +165,27 @@ function DistantTreeline() {
     });
   }, [trees]);
 
+  // Each tier keeps its own tinted material: the instance colours above are
+  // multiplied into it, so swapping any of these for white would change the
+  // colour of the whole ring.
   return (
     <group>
       {/* Deliberately not shadow casters: the border ring sits outside the sun's
           shadow frustum, and widening it for them would blur the village. */}
-      <instancedMesh ref={skirts} args={[undefined, undefined, trees.length]} receiveShadow>
-        <coneGeometry args={[1, 1, 8]} />
-        <meshStandardMaterial color="#d9e2e8" roughness={1} flatShading />
-      </instancedMesh>
-      <instancedMesh ref={foliage} args={[undefined, undefined, trees.length]} receiveShadow>
-        <coneGeometry args={[1, 1, 7]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} flatShading />
-      </instancedMesh>
-      <instancedMesh ref={caps} args={[undefined, undefined, trees.length]}>
-        <coneGeometry args={[1, 1, 7]} />
-        <meshStandardMaterial color="#e5ecf3" roughness={1} flatShading />
-      </instancedMesh>
+      <instancedMesh
+        ref={skirts}
+        args={[shapes.cone(1, 1, 8), surfaces.standard({ color: "#d9e2e8", roughness: 1, flatShading: true }), trees.length]}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={foliage}
+        args={[shapes.cone(1, 1, 7), surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true }), trees.length]}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={caps}
+        args={[shapes.cone(1, 1, 7), surfaces.standard({ color: "#e5ecf3", roughness: 1, flatShading: true }), trees.length]}
+      />
     </group>
   );
 }
@@ -193,26 +229,30 @@ function Snowfall() {
   });
 
   return (
-    <instancedMesh ref={near} args={[undefined, undefined, flakes.length]} frustumCulled={false} renderOrder={10}>
-      <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial
-        map={texture}
-        transparent
-        opacity={0.85}
-        depthWrite={false}
-        blending={AdditiveBlending}
-        fog={false}
-        toneMapped={false}
-      />
-    </instancedMesh>
+    <instancedMesh
+      ref={near}
+      args={[
+        shapes.plane(1, 1),
+        surfaces.basic({
+          map: texture,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          blending: AdditiveBlending,
+          fog: false,
+          toneMapped: false,
+        }),
+        flakes.length,
+      ]}
+      frustumCulled={false}
+      renderOrder={10}
+    />
   );
 }
 
 export function Atmosphere() {
-  const group = useRef<Group>(null);
-
   return (
-    <group ref={group}>
+    <group>
       <SkyDome />
       <DistantRidges />
       <DistantTreeline />

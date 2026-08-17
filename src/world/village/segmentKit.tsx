@@ -1,15 +1,12 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
-import {
-  AdditiveBlending,
-  MathUtils,
-  type Group,
-  type Mesh,
-  type MeshBasicMaterial,
-} from "three";
+import { AdditiveBlending, DoubleSide, type Group, type Mesh } from "three";
 import type { Vec3 } from "../../game/types";
+import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
 import { PooledLight } from "../../rendering/PointLightPool";
 import { getGlowTexture } from "../../rendering/proceduralTextures";
+import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { risingRuntime } from "./risingRuntime";
 
 /**
  * The kit every revealed place is built from.
@@ -25,11 +22,27 @@ function noise(seed: number) {
 }
 
 /**
+ * The clock every rising piece runs on.
+ *
+ * Mounted once, next to the expansions. `risingRuntime` holds the pieces; this
+ * reads the wall clock once a frame instead of once per piece, and does nothing
+ * at all once they have all landed and dropped out of the registry.
+ */
+export function RisingPieces() {
+  useFrame(() => {
+    if (risingRuntime.count === 0) return;
+    risingRuntime.advance(Date.now());
+  });
+  return null;
+}
+
+/**
  * A piece of scenery pushing itself up out of the snow.
  *
  * It overshoots slightly and settles, unwinds a little spin on the way up, and
- * throws a ring of disturbed snow outwards as it lands — the three things that
- * separate "rose out of the ground" from "faded in".
+ * throws a ring of disturbed snow outwards as it lands. The animation itself
+ * lives in `risingRuntime`, so 170 of these across an open world cost one frame
+ * callback between them rather than one each.
  */
 export function RisingPiece({
   children,
@@ -48,42 +61,20 @@ export function RisingPiece({
 }) {
   const group = useRef<Group>(null);
   const ring = useRef<Mesh>(null);
-  const settled = useRef(false);
+  const restY = position[1];
 
-  useFrame(() => {
-    const piece = group.current;
-    if (!piece || settled.current) return;
-    const elapsed = Math.max(0, (Date.now() - revealedAt) / 1000 - delay);
-    const progress = Math.min(1, elapsed / 0.85);
-    const eased = 1 - (1 - progress) ** 3;
-    // A breath of overshoot at the top of the push, gone by the time it rests.
-    const overshoot = Math.sin(progress * Math.PI) * 0.08;
-
-    piece.position.y = position[1] - (1 - eased) * 1.8;
-    piece.scale.set(
-      0.72 + eased * 0.28 + overshoot,
-      Math.max(0.05, eased * (1 + overshoot)),
-      0.72 + eased * 0.28 + overshoot,
-    );
-    piece.rotation.y = (1 - eased) * spin;
-
-    if (ring.current) {
-      const life = MathUtils.clamp((elapsed - 0.42) / 0.8, 0, 1);
-      ring.current.visible = life > 0 && life < 1;
-      const spread = puff * (0.35 + life * 1.7);
-      ring.current.scale.set(spread, spread, spread);
-      (ring.current.material as MeshBasicMaterial).opacity = (1 - life) * 0.45;
-    }
-
-    // Nothing here moves again once the piece has landed and the puff has gone.
-    if (elapsed > 1.7) {
-      piece.position.y = position[1];
-      piece.scale.set(1, 1, 1);
-      piece.rotation.y = 0;
-      if (ring.current) ring.current.visible = false;
-      settled.current = true;
-    }
-  });
+  useLayoutEffect(() => {
+    if (!group.current) return;
+    return risingRuntime.register({
+      group: group.current,
+      ring: ring.current,
+      restY,
+      delay,
+      revealedAt,
+      spin,
+      puff,
+    });
+  }, [delay, puff, restY, revealedAt, spin]);
 
   return (
     <>
@@ -94,8 +85,10 @@ export function RisingPiece({
           position={[position[0], position[1] + 0.06, position[2]]}
           rotation={[-Math.PI / 2, 0, 0]}
           visible={false}
+          geometry={shapes.ring(0.5, 1, 26)}
         >
-          <ringGeometry args={[0.5, 1, 26]} />
+          {/* Each ring fades on its own clock, so this material has to stay
+              private — written as JSX rather than taken from `surfaces`. */}
           <meshBasicMaterial color="#ffffff" transparent opacity={0} depthWrite={false} fog={false} />
         </mesh>
       ) : null}
@@ -112,18 +105,20 @@ export function Glow({ position, color = "#ffcf82", scale = 1, opacity = 0.6 }: 
 }) {
   const texture = useMemo(() => getGlowTexture(), []);
   return (
-    <sprite position={[...position]} scale={[scale, scale, scale]}>
-      <spriteMaterial
-        map={texture}
-        color={color}
-        transparent
-        opacity={opacity}
-        depthWrite={false}
-        blending={AdditiveBlending}
-        fog={false}
-        toneMapped={false}
-      />
-    </sprite>
+    <sprite
+      position={[...position]}
+      scale={[scale, scale, scale]}
+      material={surfaces.sprite({
+        map: texture,
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        blending: AdditiveBlending,
+        fog: false,
+        toneMapped: false,
+      })}
+    />
   );
 }
 
@@ -139,49 +134,88 @@ export function LanternPost({
 }) {
   return (
     <group>
-      <mesh position={[0, height / 2, 0]} castShadow>
-        <cylinderGeometry args={[0.035, 0.055, height, 7]} />
-        <meshStandardMaterial color="#69482f" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, height - 0.02, 0]} castShadow>
-        <boxGeometry args={[0.3, 0.38, 0.3]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.1} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, height + 0.22, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[0.27, 0.25, 4]} />
-        <meshStandardMaterial color="#31576a" roughness={0.75} />
-      </mesh>
-      <mesh position={[0, height + 0.3, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.9, 0.34, 0.9]}>
-        <coneGeometry args={[0.26, 0.24, 4]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} />
-      </mesh>
+      <mesh
+        position={[0, height / 2, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.035, 0.055, height, 7)}
+        material={surfaces.standard({ color: "#69482f", roughness: 0.9 })}
+      />
+      <mesh
+        position={[0, height - 0.02, 0]}
+        castShadow
+        geometry={shapes.box(0.3, 0.38, 0.3)}
+        material={surfaces.standard({ color, emissive: color, emissiveIntensity: 2.1, roughness: 0.4 })}
+      />
+      <mesh
+        position={[0, height + 0.22, 0]}
+        rotation={[0, Math.PI / 4, 0]}
+        castShadow
+        geometry={shapes.cone(0.27, 0.25, 4)}
+        material={surfaces.standard({ color: "#31576a", roughness: 0.75 })}
+      />
+      <mesh
+        position={[0, height + 0.3, 0]}
+        rotation={[0, Math.PI / 4, 0]}
+        scale={[0.9, 0.34, 0.9]}
+        geometry={shapes.cone(0.26, 0.24, 4)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
       <Glow position={[0, height, 0]} color={color} scale={1.35} opacity={0.5} />
       {light ? <PooledLight position={[0, height - 0.1, 0]} color={color} intensity={2.2} distance={5.6} /> : null}
     </group>
   );
 }
 
-/** Small snow-laden pine, for filling out a clearing edge. */
+const PINE_GREENS = ["#39715c", "#2f6654", "#417a63", "#2b5c4c"] as const;
+/** Where each tier of a little pine sits, and how big it is. */
+const PINE_TIERS = [0.95, 1.48, 1.92];
+
+/**
+ * Small snow-laden pine, for filling out a clearing edge.
+ *
+ * The three tiers are one instanced cone rather than three cones: they are the
+ * same shape at three sizes, so a unit cone scaled per instance draws all of
+ * them at once. Whole pines cannot be batched together — each rises on its own
+ * delay inside its own `RisingPiece`.
+ */
 export function LittlePine({ scale = 1, tint = 0 }: { scale?: number; tint?: number }) {
-  const greens = ["#39715c", "#2f6654", "#417a63", "#2b5c4c"];
+  const tiers = useMemo<PropInstance[]>(
+    () => PINE_TIERS.map((y, index) => ({
+      position: [0, y, 0],
+      scale: [0.72 - index * 0.13, 1.15 - index * 0.12, 0.72 - index * 0.13],
+      color: PINE_GREENS[(index + tint) % PINE_GREENS.length],
+    })),
+    [tint],
+  );
+  const caps = useMemo<PropInstance[]>(
+    () => PINE_TIERS.map((y, index) => ({
+      position: [0, y + 0.2, 0],
+      scale: [0.66 - index * 0.12, 0.22, 0.66 - index * 0.12],
+    })),
+    [],
+  );
+
   return (
     <group scale={scale}>
-      <mesh position={[0, 0.55, 0]} castShadow>
-        <cylinderGeometry args={[0.12, 0.17, 1.1, 7]} />
-        <meshStandardMaterial color="#72513b" roughness={1} />
-      </mesh>
-      {[0.95, 1.48, 1.92].map((y, index) => (
-        <group key={y}>
-          <mesh position={[0, y, 0]} castShadow>
-            <coneGeometry args={[0.72 - index * 0.13, 1.15 - index * 0.12, 8]} />
-            <meshStandardMaterial color={greens[(index + tint) % greens.length]} roughness={0.95} flatShading />
-          </mesh>
-          <mesh position={[0, y + 0.2, 0]} scale={[1, 0.22, 1]}>
-            <coneGeometry args={[0.66 - index * 0.12, 1, 8]} />
-            <meshStandardMaterial color="#e9f0f6" roughness={1} flatShading />
-          </mesh>
-        </group>
-      ))}
+      <mesh
+        position={[0, 0.55, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.12, 0.17, 1.1, 7)}
+        material={surfaces.standard({ color: "#72513b", roughness: 1 })}
+      />
+      {/* White base material, so each instance's own colour comes through
+          exactly — three.js multiplies the instance colour into it. */}
+      <InstancedProp
+        geometry={shapes.cone(1, 1, 8)}
+        material={surfaces.standard({ roughness: 0.95, flatShading: true })}
+        instances={tiers}
+        castShadow
+      />
+      <InstancedProp
+        geometry={shapes.cone(1, 1, 8)}
+        material={surfaces.standard({ color: "#e9f0f6", roughness: 1, flatShading: true })}
+        instances={caps}
+      />
     </group>
   );
 }
@@ -211,8 +245,11 @@ export function SnowPlatform({
   const [x, z] = centre;
   const [width, depth] = size;
 
-  const bank = useMemo(() => {
-    const mounds: { position: [number, number, number]; scale: [number, number, number]; rotation: number }[] = [];
+  // Thirty to forty mounds per place, all rising together on one delay — which
+  // is exactly the case an instanced mesh is for. This was around 180 separate
+  // meshes with the whole world open.
+  const bank = useMemo<PropInstance[]>(() => {
+    const mounds: PropInstance[] = [];
     const perimeter = 2 * (width + depth);
     const count = Math.round(perimeter / 1.05);
 
@@ -250,6 +287,7 @@ export function SnowPlatform({
         position: [px + outX * (0.1 + jitter * 0.2), 0.02, pz + outZ * (0.1 + jitter * 0.2)],
         scale: [0.62 + jitter * 0.55, 0.26 + noise(index * 5.7) * 0.24, 0.5 + noise(index * 2.3) * 0.4],
         rotation: noise(index * 7.9) * Math.PI,
+        color: index % 3 ? "#eef4f9" : "#e6eef6",
       });
     }
     return mounds;
@@ -258,34 +296,27 @@ export function SnowPlatform({
   return (
     <>
       <RisingPiece position={[x, -0.14, z]} delay={0} revealedAt={revealedAt} puff={width * 0.55}>
-        <mesh receiveShadow>
-          <boxGeometry args={[width, 0.3, depth]} />
-          <meshStandardMaterial color={color} roughness={1} />
-        </mesh>
+        <mesh receiveShadow geometry={shapes.box(width, 0.3, depth)} material={surfaces.standard({ color, roughness: 1 })} />
       </RisingPiece>
       <RisingPiece position={[x, 0.005, z]} delay={0.08} revealedAt={revealedAt}>
         <group>
-          {bank.map((mound, index) => (
-            <mesh
-              key={index}
-              position={mound.position}
-              rotation={[0, mound.rotation, 0]}
-              scale={mound.scale}
-              castShadow
-              receiveShadow
-            >
-              <sphereGeometry args={[1, 12, 8]} />
-              <meshStandardMaterial color={index % 3 ? "#eef4f9" : "#e6eef6"} roughness={0.98} />
-            </mesh>
-          ))}
+          <InstancedProp
+            geometry={shapes.sphere(1, 12, 8)}
+            material={surfaces.standard({ roughness: 0.98 })}
+            instances={bank}
+            castShadow
+            receiveShadow
+          />
         </group>
       </RisingPiece>
       {inlay ? (
         <RisingPiece position={[x, 0.025, z]} delay={0.16} revealedAt={revealedAt}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={inlay} />
-            <meshStandardMaterial color="#ded9cd" roughness={1} />
-          </mesh>
+          <mesh
+            rotation={[-Math.PI / 2, 0, 0]}
+            receiveShadow
+            geometry={shapes.plane(inlay[0], inlay[1])}
+            material={surfaces.standard({ color: "#ded9cd", roughness: 1 })}
+          />
         </RisingPiece>
       ) : null}
     </>
@@ -319,38 +350,70 @@ export function Brazier({ color = "#ff9a45", scale = 1 }: { color?: string; scal
       {[0, 1, 2].map((index) => {
         const angle = (index / 3) * Math.PI * 2;
         return (
-          <mesh key={index} position={[Math.cos(angle) * 0.26, 0.28, Math.sin(angle) * 0.26]} rotation={[0, -angle, 0.22]} castShadow>
-            <cylinderGeometry args={[0.05, 0.06, 0.66, 6]} />
-            <meshStandardMaterial color="#6d5140" roughness={0.96} />
-          </mesh>
+          <mesh
+            key={index}
+            position={[Math.cos(angle) * 0.26, 0.28, Math.sin(angle) * 0.26]}
+            rotation={[0, -angle, 0.22]}
+            castShadow
+            geometry={shapes.cylinder(0.05, 0.06, 0.66, 6)}
+            material={surfaces.standard({ color: "#6d5140", roughness: 0.96 })}
+          />
         );
       })}
-      <mesh position={[0, 0.5, 0]} castShadow>
-        <cylinderGeometry args={[0.38, 0.3, 0.24, 12]} />
-        <meshStandardMaterial color="#5b6670" metalness={0.42} roughness={0.55} />
-      </mesh>
+      <mesh
+        position={[0, 0.5, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.38, 0.3, 0.24, 12)}
+        material={surfaces.standard({ color: "#5b6670", metalness: 0.42, roughness: 0.55 })}
+      />
       {[0, 1, 2, 3].map((index) => (
-        <mesh key={index} position={[0, 0.6, 0]} rotation={[0.4, index * 0.9, 0.3]} castShadow>
-          <cylinderGeometry args={[0.035, 0.045, 0.56, 5]} />
-          <meshStandardMaterial color="#4a3527" roughness={1} />
-        </mesh>
+        <mesh
+          key={index}
+          position={[0, 0.6, 0]}
+          rotation={[0.4, index * 0.9, 0.3]}
+          castShadow
+          geometry={shapes.cylinder(0.035, 0.045, 0.56, 5)}
+          material={surfaces.standard({ color: "#4a3527", roughness: 1 })}
+        />
       ))}
       <group ref={flame} position={[0, 0.66, 0]}>
-        <mesh>
-          <coneGeometry args={[0.24, 0.62, 8]} />
-          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.6} roughness={0.4} transparent opacity={0.92} />
-        </mesh>
-        <mesh position={[0, -0.06, 0]}>
-          <coneGeometry args={[0.15, 0.4, 8]} />
-          <meshStandardMaterial color="#ffe9a8" emissive="#ffe9a8" emissiveIntensity={2.9} roughness={0.3} />
-        </mesh>
+        <mesh
+          geometry={shapes.cone(0.24, 0.62, 8)}
+          material={surfaces.standard({
+            color,
+            emissive: color,
+            emissiveIntensity: 2.6,
+            roughness: 0.4,
+            transparent: true,
+            opacity: 0.92,
+          })}
+        />
+        <mesh
+          position={[0, -0.06, 0]}
+          geometry={shapes.cone(0.15, 0.4, 8)}
+          material={surfaces.standard({
+            color: "#ffe9a8",
+            emissive: "#ffe9a8",
+            emissiveIntensity: 2.9,
+            roughness: 0.3,
+          })}
+        />
       </group>
+      {/* Each ember flies its own path, so they stay separate meshes — the frame
+          callback above moves all six every frame. */}
       <group ref={embers}>
         {[0, 1, 2, 3, 4, 5].map((index) => (
-          <mesh key={index}>
-            <sphereGeometry args={[1, 5, 4]} />
-            <meshBasicMaterial color="#ffbe6a" transparent opacity={0.85} fog={false} toneMapped={false} />
-          </mesh>
+          <mesh
+            key={index}
+            geometry={shapes.sphere(1, 5, 4)}
+            material={surfaces.basic({
+              color: "#ffbe6a",
+              transparent: true,
+              opacity: 0.85,
+              fog: false,
+              toneMapped: false,
+            })}
+          />
         ))}
       </group>
       <Glow position={[0, 0.7, 0]} color={color} scale={2.6} opacity={0.55} />
@@ -373,25 +436,29 @@ export function Bunting({
   sag?: number;
   count?: number;
 }) {
-  const flags = useMemo(
+  const angle = Math.atan2(to[0] - from[0], to[2] - from[2]);
+  const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
+
+  // Flipped point-down: a cone's apex is at the top by default, which hangs each
+  // flag off a single point and reads as confetti in mid-air. The whole string
+  // hangs well above anything its shadows would land on, so it stays out of the
+  // shadow pass — a dozen flags per string adds up.
+  const flags = useMemo<PropInstance[]>(
     () => Array.from({ length: count }, (_, index) => {
       const t = (index + 0.5) / count;
       const dip = Math.sin(t * Math.PI) * sag;
       return {
         position: [
           from[0] + (to[0] - from[0]) * t,
-          from[1] + (to[1] - from[1]) * t - dip,
+          from[1] + (to[1] - from[1]) * t - dip - 0.15,
           from[2] + (to[2] - from[2]) * t,
-        ] as [number, number, number],
-        tilt: Math.cos(t * Math.PI) * 0.4,
+        ],
+        rotation: [0, angle, Math.PI + Math.cos(t * Math.PI) * 0.4],
         color: colors[index % colors.length],
       };
     }),
-    [colors, count, from, sag, to],
+    [angle, colors, count, from, sag, to],
   );
-
-  const angle = Math.atan2(to[0] - from[0], to[2] - from[2]);
-  const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
 
   return (
     <group>
@@ -410,26 +477,16 @@ export function Bunting({
               from[2] + (to[2] - from[2]) * (half ? 0.75 : 0.25),
             ]}
             rotation={[0, angle, Math.atan2(endY - startY, length / 2) + Math.PI / 2]}
-          >
-            <cylinderGeometry args={[0.019, 0.019, Math.hypot(length / 2, endY - startY), 4]} />
-            <meshStandardMaterial color="#6b5a47" roughness={1} />
-          </mesh>
+            geometry={shapes.cylinder(0.019, 0.019, Math.hypot(length / 2, endY - startY), 4)}
+            material={surfaces.standard({ color: "#6b5a47", roughness: 1 })}
+          />
         );
       })}
-      {/* Flipped point-down: a cone's apex is at the top by default, which hangs
-          each flag off a single point and reads as confetti in mid-air. */}
-      {/* Flags hang well above anything their shadows would land on, so they
-          stay out of the shadow pass — eleven of them per string adds up. */}
-      {flags.map((flag, index) => (
-        <mesh
-          key={index}
-          position={[flag.position[0], flag.position[1] - 0.15, flag.position[2]]}
-          rotation={[0, angle, Math.PI + flag.tilt]}
-        >
-          <coneGeometry args={[0.13, 0.3, 3]} />
-          <meshStandardMaterial color={flag.color} roughness={0.9} side={2} />
-        </mesh>
-      ))}
+      <InstancedProp
+        geometry={shapes.cone(0.13, 0.3, 3)}
+        material={surfaces.standard({ roughness: 0.9, side: DoubleSide })}
+        instances={flags}
+      />
     </group>
   );
 }
@@ -438,44 +495,126 @@ export function Bunting({
 export function SnowBench({ length = 1.7, snow = true }: { length?: number; snow?: boolean }) {
   return (
     <group>
-      <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
-        <boxGeometry args={[length, 0.11, 0.44]} />
-        <meshStandardMaterial color="#8b6647" roughness={0.94} />
-      </mesh>
+      <mesh
+        position={[0, 0.44, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(length, 0.11, 0.44)}
+        material={surfaces.standard({ color: "#8b6647", roughness: 0.94 })}
+      />
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * (length / 2 - 0.18), 0.22, 0]} castShadow>
-          <cylinderGeometry args={[0.11, 0.12, 0.44, 8]} />
-          <meshStandardMaterial color="#6f5138" roughness={0.98} />
-        </mesh>
+        <mesh
+          key={side}
+          position={[side * (length / 2 - 0.18), 0.22, 0]}
+          castShadow
+          geometry={shapes.cylinder(0.11, 0.12, 0.44, 8)}
+          material={surfaces.standard({ color: "#6f5138", roughness: 0.98 })}
+        />
       ))}
       {snow ? (
-        <mesh position={[0, 0.52, 0]} scale={[length * 0.47, 0.06, 0.24]}>
-          <sphereGeometry args={[1, 14, 8]} />
-          <meshStandardMaterial color="#eef4f9" roughness={1} />
-        </mesh>
+        <mesh
+          position={[0, 0.52, 0]}
+          scale={[length * 0.47, 0.06, 0.24]}
+          geometry={shapes.sphere(1, 14, 8)}
+          material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+        />
       ) : null}
     </group>
   );
 }
 
-/** Slatted crate, snow-capped. Stacks well and reads as somebody's cargo. */
+/**
+ * Slatted crate, snow-capped. Stacks well and reads as somebody's cargo.
+ *
+ * Not instanced: the crates in a place each rise on their own delay, in their
+ * own `RisingPiece`, and only two slats repeat within one crate.
+ */
 export function Crate({ size = 0.6, color = "#9a7048" }: { size?: number; color?: string }) {
   return (
     <group>
-      <mesh position={[0, size / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[size, size, size * 0.9]} />
-        <meshStandardMaterial color={color} roughness={0.95} />
-      </mesh>
+      <mesh
+        position={[0, size / 2, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(size, size, size * 0.9)}
+        material={surfaces.standard({ color, roughness: 0.95 })}
+      />
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[0, size / 2, side * size * 0.46]}>
-          <boxGeometry args={[size * 1.02, size * 0.14, 0.02]} />
-          <meshStandardMaterial color="#7a5637" roughness={1} />
-        </mesh>
+        <mesh
+          key={side}
+          position={[0, size / 2, side * size * 0.46]}
+          geometry={shapes.box(size * 1.02, size * 0.14, 0.02)}
+          material={surfaces.standard({ color: "#7a5637", roughness: 1 })}
+        />
       ))}
-      <mesh position={[0, size + 0.02, 0]} scale={[size * 0.5, size * 0.1, size * 0.46]}>
-        <sphereGeometry args={[1, 12, 8]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} />
-      </mesh>
+      <mesh
+        position={[0, size + 0.02, 0]}
+        scale={[size * 0.5, size * 0.1, size * 0.46]}
+        geometry={shapes.sphere(1, 12, 8)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
+    </group>
+  );
+}
+
+/**
+ * Stacked firewood: rows of logs, optionally with snow settled over the top.
+ *
+ * Three near-identical woodpiles were hand-rolled — one beside the cottages, one
+ * under the lodge's eave, one beside the bake-oven — so they are one kit prop
+ * now, and one instanced mesh rather than nine log meshes each.
+ */
+export interface FirewoodRow {
+  y: number;
+  count: number;
+}
+
+const FIREWOOD_STACK: readonly FirewoodRow[] = [
+  { y: 0.13, count: 4 },
+  { y: 0.35, count: 3 },
+  { y: 0.56, count: 2 },
+];
+
+export function Firewood({
+  rows = FIREWOOD_STACK,
+  length = 0.92,
+  segments = 9,
+  snow = false,
+}: {
+  rows?: readonly FirewoodRow[];
+  length?: number;
+  segments?: number;
+  snow?: boolean;
+}) {
+  const logs = useMemo<PropInstance[]>(
+    () => rows.flatMap((row) =>
+      Array.from({ length: row.count }, (_, index) => ({
+        position: [(index - (row.count - 1) / 2) * 0.23, row.y, 0] as [number, number, number],
+        rotation: [Math.PI / 2, 0, 0] as [number, number, number],
+        color: index % 2 ? "#8a6a4c" : "#775a41",
+      })),
+    ),
+    [rows],
+  );
+
+  return (
+    <group>
+      <InstancedProp
+        geometry={shapes.cylinder(0.105, 0.105, length, segments)}
+        material={surfaces.standard({ roughness: 0.98 })}
+        instances={logs}
+        castShadow
+        receiveShadow
+      />
+      {snow ? (
+        <mesh
+          position={[0, 0.68, 0]}
+          scale={[0.28, 0.09, 0.5]}
+          castShadow
+          geometry={shapes.sphere(1, 12, 8)}
+          material={surfaces.standard({ color: "#ecf2f8", roughness: 1 })}
+        />
+      ) : null}
     </group>
   );
 }
@@ -491,25 +630,35 @@ export function IceSheet({ radius = 1.4, squash = 1, color = "#79c8de" }: {
 }) {
   return (
     <group>
-      <mesh scale={[squash, 0.16, 1]} castShadow receiveShadow>
-        <cylinderGeometry args={[radius, radius * 0.97, 0.24, 26]} />
-        <meshStandardMaterial color={color} metalness={0.06} roughness={0.28} />
-      </mesh>
+      <mesh
+        scale={[squash, 0.16, 1]}
+        castShadow
+        receiveShadow
+        geometry={shapes.cylinder(radius, radius * 0.97, 0.24, 26)}
+        material={surfaces.standard({ color, metalness: 0.06, roughness: 0.28 })}
+      />
       {/* A skim of paler ice over the deep colour, kept thin enough that the
           water underneath still shows through. */}
-      <mesh position={[0, 0.1, 0]} scale={[squash * 0.92, 0.08, 0.92]}>
-        <cylinderGeometry args={[radius, radius, 0.12, 26]} />
-        <meshStandardMaterial color="#dcecf5" transparent opacity={0.34} roughness={0.14} metalness={0.05} />
-      </mesh>
+      <mesh
+        position={[0, 0.1, 0]}
+        scale={[squash * 0.92, 0.08, 0.92]}
+        geometry={shapes.cylinder(radius, radius, 0.12, 26)}
+        material={surfaces.standard({
+          color: "#dcecf5",
+          transparent: true,
+          opacity: 0.34,
+          roughness: 0.14,
+          metalness: 0.05,
+        })}
+      />
       {[0.4, -1.1, 2.3].map((angle, index) => (
         <mesh
           key={angle}
           position={[Math.cos(angle) * radius * squash * 0.35, 0.135, Math.sin(angle) * radius * 0.35]}
           rotation={[-Math.PI / 2, 0, angle]}
-        >
-          <planeGeometry args={[radius * (1.1 - index * 0.22), 0.035]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.4} depthWrite={false} />
-        </mesh>
+          geometry={shapes.plane(radius * (1.1 - index * 0.22), 0.035)}
+          material={surfaces.basic({ color: "#ffffff", transparent: true, opacity: 0.4, depthWrite: false })}
+        />
       ))}
     </group>
   );

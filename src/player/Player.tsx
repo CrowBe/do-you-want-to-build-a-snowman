@@ -72,7 +72,6 @@ export function Player() {
   const body = useRef<RapierRigidBody>(null);
   const model = useRef<Group>(null);
   const stride = useRef(0);
-  const stateSyncTime = useRef(0);
 
   useFrame((_, delta) => {
     const rigidBody = body.current;
@@ -157,14 +156,12 @@ export function Player() {
       if (scarfTail) scarfTail.rotation.z = -0.08 + Math.sin(stride.current * 0.75) * (moving ? 0.11 : 0.035);
     }
 
+    // Where she is lives in `playerRuntime` and nowhere else. It used to be
+    // copied into the store five times a second as well, which nothing ever
+    // read: every component that needs her position reads the runtime.
     playerRuntime.position.set(translation.x, translation.y, translation.z);
     playerRuntime.moving = moving;
     playerRuntime.autoSteering = autoSteering;
-    stateSyncTime.current += delta;
-    if (stateSyncTime.current > 0.2) {
-      gameState.setPlayerPosition([translation.x, translation.y, translation.z]);
-      stateSyncTime.current = 0;
-    }
 
     // The frame loop owns the gather clock: it starts flights, advances them, and
     // commits each one to the store when it lands. `WorldMaterials` only reads.

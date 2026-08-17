@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, Object3D, type BufferGeometry, type InstancedMesh } from "three";
 import { WORLD_HALF_SIZE } from "../../game/constants";
+import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
 import { getSnowGroundTexture } from "../../rendering/proceduralTextures";
+import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 
 const dummy = new Object3D();
 const stoneColors = ["#b4b0a5", "#c6bda9", "#a7b0ac", "#cdc3ac", "#9fa39d"].map((color) => new Color(color));
@@ -94,10 +96,11 @@ function PathStones({ stones }: { stones: GroundInstance[] }) {
   // Not a shadow caster: these are pressed flat into the snow, so the shadow
   // pass spent 76 stones a frame on something a millimetre proud of it.
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, stones.length]} receiveShadow>
-      <dodecahedronGeometry args={[1, 0]} />
-      <meshStandardMaterial color="#eef4f9" roughness={1} />
-    </instancedMesh>
+    <instancedMesh
+      ref={mesh}
+      args={[shapes.dodecahedron(1, 0), surfaces.standard({ color: "#eef4f9", roughness: 1 }), stones.length]}
+      receiveShadow
+    />
   );
 }
 
@@ -166,10 +169,12 @@ function SnowDrifts() {
   }, [drifts]);
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, drifts.length]} castShadow receiveShadow>
-      <sphereGeometry args={[1, 16, 10]} />
-      <meshStandardMaterial color="#eef4f9" roughness={0.98} />
-    </instancedMesh>
+    <instancedMesh
+      ref={mesh}
+      args={[shapes.sphere(1, 16, 10), surfaces.standard({ color: "#eef4f9", roughness: 0.98 }), drifts.length]}
+      castShadow
+      receiveShadow
+    />
   );
 }
 
@@ -203,10 +208,15 @@ function Footprints() {
   }, [prints]);
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, prints.length]} receiveShadow>
-      <sphereGeometry args={[1, 9, 6]} />
-      <meshStandardMaterial color="#8fb4cc" transparent opacity={0.34} roughness={1} depthWrite={false} />
-    </instancedMesh>
+    <instancedMesh
+      ref={mesh}
+      args={[
+        shapes.sphere(1, 9, 6),
+        surfaces.standard({ color: "#8fb4cc", transparent: true, opacity: 0.34, roughness: 1, depthWrite: false }),
+        prints.length,
+      ]}
+      receiveShadow
+    />
   );
 }
 
@@ -244,10 +254,10 @@ function SnowGrass() {
 
   // 120 blades at 16mm across cast nothing the shadow map can resolve.
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, blades.length]}>
-      <coneGeometry args={[1, 2, 4]} />
-      <meshStandardMaterial color="#b6a173" roughness={1} />
-    </instancedMesh>
+    <instancedMesh
+      ref={mesh}
+      args={[shapes.cone(1, 2, 4), surfaces.standard({ color: "#b6a173", roughness: 1 }), blades.length]}
+    />
   );
 }
 
@@ -270,10 +280,16 @@ function DetailGround() {
     geometry.computeVertexNormals();
   }, []);
 
+  // The plane geometry stays this mesh's own: the effect above rewrites its
+  // vertices, so it can never come from the shared cache.
   return (
-    <mesh position={[0, GROUND_PLANE_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <mesh
+      position={[0, GROUND_PLANE_Y, 0]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      receiveShadow
+      material={surfaces.standard({ map: texture, color: "#eef4f9", roughness: 0.92, metalness: 0 })}
+    >
       <planeGeometry ref={geometryRef} args={[WORLD_HALF_SIZE * 2, WORLD_HALF_SIZE * 2, 96, 96]} />
-      <meshStandardMaterial map={texture} color="#eef4f9" roughness={0.92} metalness={0} />
     </mesh>
   );
 }
@@ -281,20 +297,23 @@ function DetailGround() {
 /**
  * Snowfield reaching past the play area to the horizon, so the village sits in
  * a landscape instead of ending at a visible plane edge.
+ *
+ * Seventy mounds that never move: one instanced mesh, not seventy.
  */
 function OuterSnowfield() {
-  const mounds = useMemo(
+  const mounds = useMemo<PropInstance[]>(
     () => Array.from({ length: 70 }, (_, index) => {
       const angle = (index / 70) * Math.PI * 2 + noise(index * 4.3) * 0.5;
       const radius = 24 + Math.abs(noise(index * 1.7)) * 20;
       return {
-        position: [Math.cos(angle) * radius, -0.5 - Math.abs(noise(index * 3.9)) * 0.6, Math.sin(angle) * radius] as [number, number, number],
+        position: [Math.cos(angle) * radius, -0.5 - Math.abs(noise(index * 3.9)) * 0.6, Math.sin(angle) * radius],
         scale: [
           3 + Math.abs(noise(index * 2.1)) * 7,
           0.55 + Math.abs(noise(index * 6.7)) * 1.1,
           2.4 + Math.abs(noise(index * 5.3)) * 5.5,
-        ] as [number, number, number],
+        ],
         rotation: angle + noise(index * 7.1),
+        color: index % 3 ? "#e5ecf3" : "#dee6ef",
       };
     }),
     [],
@@ -302,16 +321,19 @@ function OuterSnowfield() {
 
   return (
     <group>
-      <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[68, 64]} />
-        <meshStandardMaterial color="#e0e8f0" roughness={0.97} />
-      </mesh>
-      {mounds.map((mound, index) => (
-        <mesh key={index} position={mound.position} rotation={[0, mound.rotation, 0]} scale={mound.scale} receiveShadow>
-          <sphereGeometry args={[1, 14, 9]} />
-          <meshStandardMaterial color={index % 3 ? "#e5ecf3" : "#dee6ef"} roughness={0.98} />
-        </mesh>
-      ))}
+      <mesh
+        position={[0, -0.06, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        geometry={shapes.circle(68, 64)}
+        material={surfaces.standard({ color: "#e0e8f0", roughness: 0.97 })}
+      />
+      <InstancedProp
+        geometry={shapes.sphere(1, 14, 9)}
+        material={surfaces.standard({ roughness: 0.98 })}
+        instances={mounds}
+        receiveShadow
+      />
     </group>
   );
 }

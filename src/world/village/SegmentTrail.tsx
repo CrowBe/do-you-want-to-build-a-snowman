@@ -6,6 +6,7 @@ import { BUILD_SITE_POSITION } from "../../game/constants";
 import type { Vec3, VillageSegmentId } from "../../game/types";
 import { useGameStore } from "../../game/state/gameStore";
 import { usePooledLight } from "../../rendering/PointLightPool";
+import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { Glow, LanternPost } from "./segmentKit";
 import { VILLAGE_SEGMENTS, type VillageSegmentDefinition } from "./segmentDefinitions";
 import { TRAIL_HALF_WIDTH, routeLength, sampleTrail, trailSteps } from "./trailPath";
@@ -173,49 +174,79 @@ function TrailGate({
       {[-1, 1].map((side) => (
         <group key={side} position={[side * span, 0, 0]}>
           {/* Snow heaped and packed into a pillar, with a cairn stone at its foot. */}
-          <mesh position={[0, 1.02, 0]} scale={[0.44, 1, 0.44]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.58, 0.92, 2.04, 9]} />
-            <meshStandardMaterial color="#eef4f9" roughness={1} flatShading />
-          </mesh>
-          <mesh position={[0, 2.1, 0]} scale={[0.48, 0.36, 0.48]} castShadow>
-            <sphereGeometry args={[0.6, 12, 8]} />
-            <meshStandardMaterial color="#f6faff" roughness={1} />
-          </mesh>
-          <mesh position={[side * 0.24, 0.22, 0.3]} rotation={[0.3, side * 0.6, 0.2]} scale={[0.3, 0.24, 0.26]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color="#a8a79c" roughness={1} />
-          </mesh>
+          <mesh
+            position={[0, 1.02, 0]}
+            scale={[0.44, 1, 0.44]}
+            castShadow
+            receiveShadow
+            geometry={shapes.cylinder(0.58, 0.92, 2.04, 9)}
+            material={surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true })}
+          />
+          <mesh
+            position={[0, 2.1, 0]}
+            scale={[0.48, 0.36, 0.48]}
+            castShadow
+            geometry={shapes.sphere(0.6, 12, 8)}
+            material={surfaces.standard({ color: "#f6faff", roughness: 1 })}
+          />
+          <mesh
+            position={[side * 0.24, 0.22, 0.3]}
+            rotation={[0.3, side * 0.6, 0.2]}
+            scale={[0.3, 0.24, 0.26]}
+            castShadow
+            geometry={shapes.dodecahedron(1, 0)}
+            material={surfaces.standard({ color: "#a8a79c", roughness: 1 })}
+          />
           {/* Frosted greenery bundled where the arch springs off the pillar. */}
-          <mesh position={[-side * 0.14, 2.02, 0.08]} scale={[0.26, 0.2, 0.22]} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color="#3d7360" roughness={0.95} flatShading />
-          </mesh>
+          <mesh
+            position={[-side * 0.14, 2.02, 0.08]}
+            scale={[0.26, 0.2, 0.22]}
+            castShadow
+            geometry={shapes.dodecahedron(1, 0)}
+            material={surfaces.standard({ color: "#3d7360", roughness: 0.95, flatShading: true })}
+          />
         </group>
       ))}
 
       {/* A bowed timber arch between the pillars, snow lying along its back. */}
       <group ref={banner} position={[0, 2.02, 0]}>
-        <mesh scale={[1, 0.5, 1]} castShadow>
-          <torusGeometry args={[span, 0.085, 7, 22, Math.PI]} />
-          <meshStandardMaterial color="#77563c" roughness={0.95} />
-        </mesh>
-        <mesh position={[0, 0.06, 0]} scale={[1, 0.5, 0.55]}>
-          <torusGeometry args={[span, 0.08, 6, 20, Math.PI]} />
-          <meshStandardMaterial color="#eef4f9" roughness={1} />
-        </mesh>
+        <mesh
+          scale={[1, 0.5, 1]}
+          castShadow
+          geometry={shapes.torus(span, 0.085, 7, 22, Math.PI)}
+          material={surfaces.standard({ color: "#77563c", roughness: 0.95 })}
+        />
+        <mesh
+          position={[0, 0.06, 0]}
+          scale={[1, 0.5, 0.55]}
+          geometry={shapes.torus(span, 0.08, 6, 20, Math.PI)}
+          material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+        />
         {/* Lantern hung from the crown of the arch. */}
-        <mesh position={[0, span * 0.5 - 0.28, 0]} castShadow>
-          <cylinderGeometry args={[0.016, 0.016, 0.3, 5]} />
-          <meshStandardMaterial color="#5c4a3a" roughness={1} />
-        </mesh>
-        <mesh position={[0, span * 0.5 - 0.62, 0]} castShadow>
-          <boxGeometry args={[0.32, 0.4, 0.32]} />
-          <meshStandardMaterial color={segment.glow} emissive={segment.glow} emissiveIntensity={2.3} roughness={0.4} />
-        </mesh>
-        <mesh position={[0, span * 0.5 - 0.37, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[0.28, 0.22, 4]} />
-          <meshStandardMaterial color="#31576a" roughness={0.8} />
-        </mesh>
+        <mesh
+          position={[0, span * 0.5 - 0.28, 0]}
+          castShadow
+          geometry={shapes.cylinder(0.016, 0.016, 0.3, 5)}
+          material={surfaces.standard({ color: "#5c4a3a", roughness: 1 })}
+        />
+        <mesh
+          position={[0, span * 0.5 - 0.62, 0]}
+          castShadow
+          geometry={shapes.box(0.32, 0.4, 0.32)}
+          material={surfaces.standard({
+            color: segment.glow,
+            emissive: segment.glow,
+            emissiveIntensity: 2.3,
+            roughness: 0.4,
+          })}
+        />
+        <mesh
+          position={[0, span * 0.5 - 0.37, 0]}
+          rotation={[0, Math.PI / 4, 0]}
+          castShadow
+          geometry={shapes.cone(0.28, 0.22, 4)}
+          material={surfaces.standard({ color: "#31576a", roughness: 0.8 })}
+        />
         <Glow position={[0, span * 0.5 - 0.62, 0]} color={segment.glow} scale={2.2} opacity={0.6} />
         <object3D ref={lamp.anchor} position={[0, span * 0.5 - 0.8, 0]} />
       </group>
@@ -264,17 +295,18 @@ function TrailSparkles({
   return (
     <group ref={group} visible={false}>
       {Array.from({ length: 12 }, (_, index) => (
-        <mesh key={index}>
-          <octahedronGeometry args={[1, 0]} />
-          <meshBasicMaterial
-            color={index % 3 ? "#ffffff" : color}
-            transparent
-            opacity={0.9}
-            depthWrite={false}
-            fog={false}
-            toneMapped={false}
-          />
-        </mesh>
+        <mesh
+          key={index}
+          geometry={shapes.octahedron(1, 0)}
+          material={surfaces.basic({
+            color: index % 3 ? "#ffffff" : color,
+            transparent: true,
+            opacity: 0.9,
+            depthWrite: false,
+            fog: false,
+            toneMapped: false,
+          })}
+        />
       ))}
     </group>
   );
@@ -382,14 +414,17 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
 
   return (
     <group>
-      <instancedMesh ref={plates} args={[undefined, undefined, trail.samples.length]} receiveShadow>
-        <cylinderGeometry args={[1, 1, 1, 9]} />
-        <meshStandardMaterial color="#ffffff" roughness={1} />
-      </instancedMesh>
-      <instancedMesh ref={banks} args={[undefined, undefined, trail.samples.length * 2]} castShadow receiveShadow>
-        <sphereGeometry args={[1, 10, 7]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.98} />
-      </instancedMesh>
+      <instancedMesh
+        ref={plates}
+        args={[shapes.cylinder(1, 1, 1, 9), surfaces.standard({ roughness: 1 }), trail.samples.length]}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={banks}
+        args={[shapes.sphere(1, 10, 7), surfaces.standard({ roughness: 0.98 }), trail.samples.length * 2]}
+        castShadow
+        receiveShadow
+      />
 
       {trail.lanterns.map((lantern, index) => (
         <TrailLantern

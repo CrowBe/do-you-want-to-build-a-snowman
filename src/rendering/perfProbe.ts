@@ -86,6 +86,14 @@ export function installPerfProbe(scene: Object3D, renderer: unknown) {
        * costs — shader compilation, object construction — as what it measures.
        */
       renderer,
+      /**
+       * Exposed so a comparison run can frame the same shot twice. R3F's root
+       * state hangs off the scene (`scene.__r3f.root`), which is what a harness
+       * needs to stop the frame loop, place the camera itself, and render one
+       * still — otherwise `FollowCamera` puts the camera back every frame and no
+       * two screenshots line up.
+       */
+      scene,
     },
   });
 }
