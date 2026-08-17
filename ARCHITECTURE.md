@@ -10,19 +10,33 @@ The tuning surface is [`src/game/constants.ts`](src/game/constants.ts). Movement
 
 [`src/game/state/gameStore.ts`](src/game/state/gameStore.ts) is the single explicit game-state model. It owns the serializable parts of a run: player position, world material instances, inventory, the in-progress snow-person draft, completed snow people, revealed village segments, current mode, and UI interaction target. Draft progress survives closing the workshop during a run. The shape is suitable for a later persistence adapter, but browser storage is not included in the PoC.
 
-Two kinds of per-frame animation state deliberately sit outside the store, in plain modules that no React component subscribes to: [`src/player/playerRuntime.ts`](src/player/playerRuntime.ts) (the child's live position, heading, and whether she is walking or being steered) and [`src/world/materials/gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) (treasures mid-flight into the inventory, and the tapped treasure being walked to). Both change every frame and belong to no saved run. `Player` owns the clock for both: it starts gather flights, advances them, and commits each landing to the store, while `WorldMaterials` only reads progress.
+Three kinds of per-frame animation state deliberately sit outside the store, in plain modules that no React component subscribes to: [`src/player/playerRuntime.ts`](src/player/playerRuntime.ts) (the child's live position, heading, and whether she is walking or being steered), [`src/world/materials/gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) (treasures mid-flight into the inventory, and the tapped treasure being walked to), and [`src/world/village/trailRuntime.ts`](src/world/village/trailRuntime.ts) (how far along its route each walking friend has got). All three change every frame and belong to no saved run. `Player` owns the clock for the first two; `SnowPersonActor` owns it for the third, writing progress that `SegmentTrail` only reads.
 
 Pure gameplay rules live in focused modules:
 
 - [`src/world/materials/restSpots.ts`](src/world/materials/restSpots.ts) is the hand-authored list of places a treasure can be left — doorsteps, fence rails, the lip of the well — grouped by spawn zone. [`spawnMaterials.ts`](src/world/materials/spawnMaterials.ts) draws from a shuffled bag of them so no two treasures share a spot.
-- [`src/snowpeople/building/construction.ts`](src/snowpeople/building/construction.ts) validates a loadout and derives a snow person's personality, animation values, destination, and capabilities.
-- [`src/world/village/segmentDefinitions.ts`](src/world/village/segmentDefinitions.ts) scores a completed friend's traits and chooses an unrevealed authored destination.
+- [`src/snowpeople/building/construction.ts`](src/snowpeople/building/construction.ts) validates a loadout and derives a snow person's personality, animation values, route, and capabilities.
+- [`src/world/village/segmentDefinitions.ts`](src/world/village/segmentDefinitions.ts) holds the segment, wall and gate tables, and scores a completed friend's traits against the places they could still open.
+- [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path, its walkable stretches, and its length.
 
 React components call these rules and render their results. Per-frame transient values (physics handles, character stride, camera interpolation) stay in refs instead of causing React renders.
 
 ## World and content definitions
 
-The compact hand-authored village is in [`src/world/village`](src/world/village). It uses simple procedural geometry and Rapier colliders. `VillageExpansions.tsx` contains revealable segments that rise from the snow when a friend arrives at their assigned edge point; `Village.tsx` opens the corresponding boundary at the same time. Material spawn constraints refer to semantic zones rather than arbitrary world-wide coordinates.
+The compact hand-authored village is in [`src/world/village`](src/world/village). It uses simple procedural geometry and Rapier colliders. Its fixed contents — cottages, pines, lamp posts and the footprints a path must not run through — are data in [`villageLayout.ts`](src/world/village/villageLayout.ts) rather than inline JSX, so the routes friends walk can be checked against them. Material spawn constraints refer to semantic zones rather than arbitrary world-wide coordinates.
+
+## Opening a new place
+
+There are five authored places beyond the starting village, and reaching one is a journey rather than a cut. When a friend is finished:
+
+1. `segmentDefinitions.ts` picks where they go. A place is out of the running if it is already open, if another friend is already walking to it, or if the place it hangs off has not risen yet. With nothing left, the friend takes a spot around the square and `segmentId` is `null` — nobody is ever sent to a door that is already open.
+2. The gate in the boundary wall opens **immediately**, not on arrival, so the child can follow.
+3. The friend walks the segment's hand-authored `route`, and [`SegmentTrail.tsx`](src/world/village/SegmentTrail.tsx) opens a path behind them against the same line: packed snow pressing flat, banks parting either side, lanterns catching light as the frontier passes, and the walkable ground itself arriving one leg at a time so nobody outruns the path.
+4. On arrival the place rises out of the snow, piece by piece, out of the shared kit in [`segmentKit.tsx`](src/world/village/segmentKit.tsx).
+
+`Starfall Overlook` is reached through the Whispering Glade rather than from the village, which is what `requires` and `trailFrom` exist for: its doorway is cut in the glade's far wall, and its path is only drawn from where the glade's path ended.
+
+`trailPath.test.ts` guards the placement invariants that are easy to break by hand: every authored route stays a path's width clear of every cottage, pine, lamp post and fence; every route passes through the doorway it opens; and its walkable stretches cover the whole of it.
 
 All collectible content is defined in [`src/snowpeople/materials/materialDefinitions.ts`](src/snowpeople/materials/materialDefinitions.ts). A definition declares its compatible slot, display/model variant, colours, traits, spawn zone, and optional segment requirement. World pickups and snow-person construction both consume the same definitions.
 
@@ -50,12 +64,12 @@ The item will then spawn, appear in inventory, become selectable for compatible 
 
 ## Adding a village segment
 
-1. Add the segment ID and destination metadata to `segmentDefinitions.ts`, including the trait scoring that should prefer it.
-2. Add its rising geometry and fixed colliders to `VillageExpansions.tsx`.
-3. Open a matching boundary and add outer collision walls in `Village.tsx`.
-4. Add any segment-exclusive spawn zone to `spawnMaterials.ts` and reference the segment from its material definitions.
+1. Add the segment ID to `VillageSegmentId`, and its entry to `VILLAGE_SEGMENTS` — name, the traits that should prefer it, the route a friend walks, the gate it cuts, and the clearing the distant treeline must leave for it.
+2. Add its own walls to `VILLAGE_WALLS`, owned by the segment so they arrive with it. A place reached through another one names that one in `requires` and cuts its gate in that segment's wall.
+3. Build its geometry in `src/world/village/expansions/`, out of `segmentKit.tsx`, and register the component in `VillageExpansions.tsx`.
+4. Add a spawn zone with its rest spots, and a treasure of its own that names the segment in `requiresSegment`.
 
-The selector always prefers an unrevealed option, so the first completed friends expand the village instead of choosing the same authored piece repeatedly.
+Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived from the tables. `trailPath.test.ts` and `boundaries.test.ts` will fail if the new route runs through a cottage or the new gate misses its wall.
 
 ## Input and rendering decisions
 

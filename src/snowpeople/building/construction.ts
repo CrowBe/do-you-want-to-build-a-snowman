@@ -6,7 +6,10 @@ import type {
   SnowPersonPersonality,
   VillageSegmentId,
 } from "../../game/types";
-import { selectVillageSegment } from "../../world/village/segmentDefinitions";
+import {
+  VILLAGE_GATHERING_SPOTS,
+  selectVillageSegment,
+} from "../../world/village/segmentDefinitions";
 import {
   compatibleSlot,
   getMaterial,
@@ -50,6 +53,8 @@ export const derivePersonality = (
   loadout: SnowPersonLoadout,
   snowPersonIndex: number,
   revealedSegments: readonly VillageSegmentId[],
+  /** Places friends already walking are on their way to open. */
+  claimedSegments: readonly VillageSegmentId[] = [],
 ): SnowPersonPersonality => {
   const traits = CONSTRUCTION_SLOTS.flatMap((slot) => getMaterial(loadout[slot]).traits);
   const traitCount = (trait: (typeof traits)[number]) => traits.filter((item) => item === trait).length;
@@ -64,11 +69,17 @@ export const derivePersonality = (
       : traitCount("cozy") >= 2
         ? "Warm-hearted, even on the frostiest day."
         : "Ready to meet every neighbour in the village.";
-  const segment = selectVillageSegment(loadout, revealedSegments, snowPersonIndex);
+  const segment = selectVillageSegment(loadout, revealedSegments, snowPersonIndex, claimedSegments);
   const capabilities = [
     ...(traitCount("strong") > 0 ? ["trail-maker"] : []),
     ...(traitCount("helper") > 0 ? ["village-helper"] : []),
   ];
+
+  // With nowhere new to open, a friend takes a spot around the square rather
+  // than setting off for a place that is already standing.
+  const route = segment
+    ? segment.route
+    : [VILLAGE_GATHERING_SPOTS[snowPersonIndex % VILLAGE_GATHERING_SPOTS.length]];
 
   return {
     title,
@@ -76,8 +87,9 @@ export const derivePersonality = (
     enthusiasm,
     walkSpeed: SNOWPERSON_WALK_SPEED * (0.9 + traitCount("jolly") * 0.08),
     bounce: 0.035 + enthusiasm * 0.025,
-    destination: segment.destination,
-    segmentId: segment.id,
+    route,
+    destination: route[route.length - 1],
+    segmentId: segment?.id ?? null,
     capabilities,
   };
 };

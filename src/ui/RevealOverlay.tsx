@@ -15,18 +15,35 @@ export function RevealOverlay() {
   }, [finishReveal, snowPerson]);
 
   if (!snowPerson) return null;
-  const destination = VILLAGE_SEGMENTS[snowPerson.personality.segmentId];
+  const heading = snowPerson.personality.segmentId;
+  const destination = heading ? VILLAGE_SEGMENTS[heading] : null;
 
   return (
-    <div className="reveal-overlay">
+    <div
+      className="reveal-overlay"
+      style={destination ? ({ "--reveal-glow": destination.glow } as React.CSSProperties) : undefined}
+    >
       <div className="reveal-rays" />
       <div className="reveal-copy">
         <p>✦ A new friend! ✦</p>
         <h2>{snowPerson.name}</h2>
         <strong>{snowPerson.personality.title}</strong>
         <span>{snowPerson.personality.tagline}</span>
-        <em>{destination.name} is waiting at the village edge.</em>
-        <button onClick={finishReveal}>Let’s explore!</button>
+        {destination ? (
+          <>
+            <em>They are opening a path to {destination.name}</em>
+            <small className="reveal-promise">{destination.promise}</small>
+            <button onClick={finishReveal}>Follow them!</button>
+          </>
+        ) : (
+          <>
+            <em>Staying home in the village square</em>
+            <small className="reveal-promise">
+              Every path from here is already open — find treasures out there to shape a friend who can go further.
+            </small>
+            <button onClick={finishReveal}>Let’s explore!</button>
+          </>
+        )}
       </div>
     </div>
   );

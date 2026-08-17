@@ -1,35 +1,196 @@
 import type {
   ConstructionSlot,
+  MaterialTrait,
   SnowPersonLoadout,
   Vec3,
   VillageSegmentId,
 } from "../../game/types";
 import { getMaterial } from "../../snowpeople/materials/materialDefinitions";
 
+/**
+ * A wall the child can bump into. Every wall in the world is one of these,
+ * whether it is the edge of the starting village or the far side of a place
+ * that has risen since — which is what lets a segment hang off another segment
+ * instead of only off the original boundary.
+ */
+export interface VillageWall {
+  id: string;
+  /** `"village"` walls stand from the start; the rest arrive with their segment. */
+  owner: VillageSegmentId | "village";
+  /** The axis the wall runs along. */
+  axis: "x" | "z";
+  /** Its fixed coordinate on the other axis. */
+  at: number;
+  from: number;
+  to: number;
+}
+
+/** The hole a friend opens in one wall, and where their archway stands in it. */
+export interface SegmentGate {
+  wall: string;
+  from: number;
+  to: number;
+  position: Vec3;
+  rotation: number;
+}
+
 export interface VillageSegmentDefinition {
   id: VillageSegmentId;
   name: string;
   shortName: string;
   description: string;
-  destination: Vec3;
+  /** One line of "what you will find there", shown while the path is opening. */
+  promise: string;
+  /** Traits that make a friend want to open this place. */
+  traits: readonly MaterialTrait[];
+  /** A place reachable only through another, so the village unfolds in layers. */
+  requires?: VillageSegmentId;
+  /** Waypoints walked from the build circle; the last one is where they settle. */
+  route: readonly Vec3[];
+  /**
+   * Index into `route` where this place's *own* path starts, for somewhere
+   * reached along an existing trail. Omitted means the path is broken from the
+   * build circle. Without it a second-layer place would lay a duplicate path
+   * over the first one all the way out.
+   */
+  trailFrom?: number;
+  gate: SegmentGate;
+  /** Lantern and glow colour for this place's trail and its reveal card. */
+  glow: string;
+  /** Ground the distant treeline has to keep out of, so nothing grows indoors. */
+  clearing: { x: number; z: number; radius: number };
 }
+
+const HALF = 14;
+
+/**
+ * Walls, laid out so each place is a room with one doorway. A segment's own
+ * walls only exist once it has risen, so a far wall can host the next doorway.
+ */
+export const VILLAGE_WALLS: readonly VillageWall[] = [
+  { id: "village-north", owner: "village", axis: "x", at: HALF, from: -HALF, to: HALF },
+  { id: "village-south", owner: "village", axis: "x", at: -HALF, from: -HALF, to: HALF },
+  { id: "village-east", owner: "village", axis: "z", at: HALF, from: -HALF, to: HALF },
+  { id: "village-west", owner: "village", axis: "z", at: -HALF, from: -HALF, to: HALF },
+
+  { id: "glade-far", owner: "woodland-glade", axis: "x", at: 21.2, from: -6, to: 6 },
+  { id: "glade-west", owner: "woodland-glade", axis: "z", at: -6, from: 14, to: 21.2 },
+  { id: "glade-east", owner: "woodland-glade", axis: "z", at: 6, from: 14, to: 21.2 },
+
+  { id: "market-far", owner: "frostfair-market", axis: "z", at: 21.2, from: -1, to: 11 },
+  { id: "market-south", owner: "frostfair-market", axis: "x", at: -1, from: 14, to: 21.2 },
+  { id: "market-north", owner: "frostfair-market", axis: "x", at: 11, from: 14, to: 21.2 },
+
+  { id: "harbour-far", owner: "mistlight-harbour", axis: "x", at: -21.2, from: -6, to: 6 },
+  { id: "harbour-west", owner: "mistlight-harbour", axis: "z", at: -6, from: -21.2, to: -14 },
+  { id: "harbour-east", owner: "mistlight-harbour", axis: "z", at: 6, from: -21.2, to: -14 },
+
+  { id: "hollow-far", owner: "emberlight-hollow", axis: "z", at: -21.2, from: -8.4, to: 3.6 },
+  { id: "hollow-north", owner: "emberlight-hollow", axis: "x", at: 3.6, from: -21.2, to: -14 },
+  { id: "hollow-south", owner: "emberlight-hollow", axis: "x", at: -8.4, from: -21.2, to: -14 },
+
+  { id: "overlook-far", owner: "starfall-overlook", axis: "x", at: 29.4, from: -5.5, to: 5.5 },
+  { id: "overlook-west", owner: "starfall-overlook", axis: "z", at: -5.5, from: 21.2, to: 29.4 },
+  { id: "overlook-east", owner: "starfall-overlook", axis: "z", at: 5.5, from: 21.2, to: 29.4 },
+];
+
+/**
+ * Where a friend goes when there is nothing new left to open: they join the
+ * others around the square instead of walking to a place that already exists.
+ */
+export const VILLAGE_GATHERING_SPOTS: readonly Vec3[] = [
+  [-2.6, 0.1, -1.4],
+  [2.2, 0.1, -2.6],
+  [-1.4, 0.1, 3.4],
+  [3.6, 0.1, -0.2],
+  [-3.4, 0.1, 1.4],
+  [1.2, 0.1, 4.4],
+];
 
 export const VILLAGE_SEGMENTS: Record<VillageSegmentId, VillageSegmentDefinition> = {
   "woodland-glade": {
     id: "woodland-glade",
     name: "Whispering Glade",
-    shortName: "the northern edge",
+    shortName: "the northern pines",
     description: "A piney clearing with a frozen pond and rare winter flowers.",
-    destination: [0, 0.1, 12.7],
+    promise: "Skating ice, a warm little lodge, and flowers that only grow in frost.",
+    traits: ["woodland", "strong"],
+    // Routes leave the snow circle on their own bearings. Sharing a first leg
+    // stacks two trails on the same ground, which reads as one wide mess.
+    route: [[-3.0, 0.1, 3.6], [-0.4, 0.1, 8.0], [0, 0.1, 14], [0, 0.1, 18.2]],
+    gate: { wall: "village-north", from: -5, to: 5, position: [0, 0, 14], rotation: 0 },
+    glow: "#f7d06c",
+    clearing: { x: 0, z: 18, radius: 9.5 },
   },
   "frostfair-market": {
     id: "frostfair-market",
     name: "Frostfair Market",
-    shortName: "the eastern edge",
+    shortName: "the eastern lane",
     description: "A bright little market full of bunting, stalls, and tinkling treasures.",
-    destination: [12.7, 0.1, 5],
+    promise: "Bunting, hot spiced apples, and a stall of jingling bells.",
+    traits: ["jolly", "fancy"],
+    // Threaded between the well and the kitchen garden, then out past the pines.
+    route: [
+      [-2.2, 0.1, -2.6],
+      [3.4, 0.1, 0.2],
+      [5.6, 0.1, 1.6],
+      [9.9, 0.1, 1.0],
+      [14, 0.1, 3.4],
+      [17.8, 0.1, 5],
+    ],
+    gate: { wall: "village-east", from: 0, to: 8, position: [14, 0, 3.4], rotation: Math.PI / 2 },
+    glow: "#f6c854",
+    clearing: { x: 18, z: 5, radius: 9.5 },
+  },
+  "mistlight-harbour": {
+    id: "mistlight-harbour",
+    name: "Mistlight Harbour",
+    shortName: "the frozen creek",
+    description: "A little harbour locked in ice, with a jetty, a fishing hut, and a lamp that never goes out.",
+    promise: "A boat frozen mid-bob, crab pots, and driftwood polished by the sea.",
+    traits: ["curious", "strong"],
+    route: [[-1.8, 0.1, -4.6], [-0.2, 0.1, -9.0], [0, 0.1, -14], [0, 0.1, -17.8]],
+    gate: { wall: "village-south", from: -4, to: 4, position: [0, 0, -14], rotation: Math.PI },
+    glow: "#7fd8e8",
+    clearing: { x: 0, z: -18, radius: 9.5 },
+  },
+  "emberlight-hollow": {
+    id: "emberlight-hollow",
+    name: "Emberlight Hollow",
+    shortName: "the warm hollow",
+    description: "A sheltered dip where the baker keeps the ovens lit and the cocoa pot full.",
+    promise: "A glowing bake-oven, long benches, and mugs of cocoa left out for anyone.",
+    traits: ["cozy", "helper"],
+    route: [[-8.2, 0.1, -2.6], [-12.4, 0.1, -2.5], [-14, 0.1, -2.4], [-17.6, 0.1, -2.4]],
+    gate: { wall: "village-west", from: -5.4, to: 0.6, position: [-14, 0, -2.4], rotation: -Math.PI / 2 },
+    glow: "#ff9a4d",
+    clearing: { x: -18, z: -2.4, radius: 9.5 },
+  },
+  "starfall-overlook": {
+    id: "starfall-overlook",
+    name: "Starfall Overlook",
+    shortName: "the ridge above the glade",
+    description: "A stargazing terrace high above the pines, where the northern lights come down to meet you.",
+    promise: "A brass telescope, standing stones, and star lanterns strung across the sky.",
+    traits: ["bright", "curious", "fancy"],
+    requires: "woodland-glade",
+    route: [
+      [-3.0, 0.1, 3.6],
+      [-0.4, 0.1, 8.0],
+      [0, 0.1, 14],
+      [0, 0.1, 18.6],
+      [0, 0.1, 21.2],
+      [0, 0.1, 25.4],
+    ],
+    // The glade's own path already runs this far; the new one starts where it ends.
+    trailFrom: 3,
+    gate: { wall: "glade-far", from: -3.6, to: 3.6, position: [0, 0, 21.2], rotation: 0 },
+    glow: "#a8d8ff",
+    clearing: { x: 0, z: 26, radius: 9.5 },
   },
 };
+
+export const SEGMENT_IDS = Object.keys(VILLAGE_SEGMENTS) as VillageSegmentId[];
 
 const LOADOUT_SLOTS: readonly ConstructionSlot[] = [
   "nose",
@@ -39,22 +200,49 @@ const LOADOUT_SLOTS: readonly ConstructionSlot[] = [
   "accessory",
 ];
 
+/**
+ * The places a friend could open right now.
+ *
+ * A segment drops out for three separate reasons, and all three matter: it is
+ * already open, another friend is already on their way to it, or the place it
+ * hangs off has not risen yet. Without the second check two friends built in a
+ * row both march at the same edge and the loser arrives at a door that is
+ * already open.
+ */
+export const availableSegments = (
+  alreadyRevealed: readonly VillageSegmentId[],
+  claimed: readonly VillageSegmentId[] = [],
+) => SEGMENT_IDS.filter((id) => {
+  if (alreadyRevealed.includes(id) || claimed.includes(id)) return false;
+  const requires = VILLAGE_SEGMENTS[id].requires;
+  return !requires || alreadyRevealed.includes(requires);
+});
+
+/**
+ * Picks where a finished friend should head, or `null` when there is nowhere
+ * new for them to go.
+ */
 export const selectVillageSegment = (
   loadout: SnowPersonLoadout,
   alreadyRevealed: readonly VillageSegmentId[],
   snowPersonIndex: number,
-) => {
+  claimed: readonly VillageSegmentId[] = [],
+): VillageSegmentDefinition | null => {
+  const options = availableSegments(alreadyRevealed, claimed);
+  if (!options.length) return null;
+
   const traits = LOADOUT_SLOTS.flatMap((slot) => getMaterial(loadout[slot]).traits);
-  const woodlandScore = traits.filter((trait) => trait === "woodland" || trait === "strong").length;
-  const marketScore = traits.filter(
-    (trait) => trait === "cozy" || trait === "helper" || trait === "fancy" || trait === "jolly",
-  ).length;
-  const preferred: VillageSegmentId = woodlandScore === marketScore
-    ? snowPersonIndex % 2 === 0 ? "woodland-glade" : "frostfair-market"
-    : woodlandScore > marketScore ? "woodland-glade" : "frostfair-market";
-  const alternatives = (Object.keys(VILLAGE_SEGMENTS) as VillageSegmentId[]).filter(
-    (id) => !alreadyRevealed.includes(id),
-  );
-  const selectedId = alternatives.includes(preferred) ? preferred : alternatives[0] ?? preferred;
-  return VILLAGE_SEGMENTS[selectedId];
+  const score = (id: VillageSegmentId) =>
+    traits.filter((trait) => VILLAGE_SEGMENTS[id].traits.includes(trait)).length;
+
+  // Ties rotate with the build order so a village of similar friends still
+  // fans out instead of piling into whichever place is listed first.
+  const rotated = options.map((id, index) => ({
+    id,
+    score: score(id),
+    order: (index + snowPersonIndex) % options.length,
+  }));
+  rotated.sort((left, right) => right.score - left.score || left.order - right.order);
+
+  return VILLAGE_SEGMENTS[rotated[0].id];
 };

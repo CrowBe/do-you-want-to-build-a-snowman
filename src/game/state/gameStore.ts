@@ -28,6 +28,7 @@ import {
   getMaterial,
 } from "../../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { trailRuntime } from "../../world/village/trailRuntime";
 
 interface GameState {
   mode: GameMode;
@@ -124,15 +125,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
     const completeLoadout = loadout as SnowPersonLoadout;
     const index = state.snowPeople.length;
+    const revealed = state.revealedSegments.map((segment) => segment.id);
+    // Places somebody is already walking towards are spoken for. Without this a
+    // second friend built while the first is still on the road picks the same
+    // destination and arrives at a door that is already open.
+    const claimed = state.snowPeople
+      .map((existing) => existing.personality.segmentId)
+      .filter((id): id is VillageSegmentId => id !== null && !revealed.includes(id));
+
     const snowPerson: SnowPersonState = {
       id: `snowperson-${Date.now()}-${index}`,
       name: SNOWPERSON_NAMES[index % SNOWPERSON_NAMES.length],
       loadout: completeLoadout,
-      personality: derivePersonality(
-        completeLoadout,
-        index,
-        state.revealedSegments.map((segment) => segment.id),
-      ),
+      personality: derivePersonality(completeLoadout, index, revealed, claimed),
       position: [BUILD_SITE_POSITION[0], 0.1, BUILD_SITE_POSITION[2]],
       createdAt: performance.now(),
     };
@@ -141,6 +146,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       inventory[materialId] = Math.max(0, (inventory[materialId] ?? 0) - 1);
     });
     const snowPeople = [...state.snowPeople, snowPerson];
+    const heading = snowPerson.personality.segmentId;
     set({
       inventory,
       snowDraft: { snowLayers: 0, loadout: {} },
@@ -148,7 +154,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       latestSnowPersonId: snowPerson.id,
       mode: "reveal",
       interactionTarget: null,
-      toast: `${snowPerson.name} is heading for ${VILLAGE_SEGMENTS[snowPerson.personality.segmentId].shortName}. Follow them!`,
+      toast: heading
+        ? `${snowPerson.name} is opening a path to ${VILLAGE_SEGMENTS[heading].shortName}. Follow them!`
+        : `${snowPerson.name} is joining the others around the village square.`,
     });
     return snowPerson;
   },
@@ -156,6 +164,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const state = get();
     if (state.revealedSegments.some((segment) => segment.id === segmentId)) return false;
     const definition = VILLAGE_SEGMENTS[segmentId];
+    // A place hanging off another cannot rise before the one it hangs off.
+    if (definition.requires && !state.revealedSegments.some((segment) => segment.id === definition.requires)) {
+      return false;
+    }
     set({
       revealedSegments: [
         ...state.revealedSegments,
@@ -167,5 +179,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
   finishReveal: () => set({ mode: "exploring", latestSnowPersonId: null }),
   clearToast: () => set({ toast: null }),
-  resetGame: () => set(initialState()),
+  resetGame: () => {
+    trailRuntime.reset();
+    set(initialState());
+  },
 }));

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, Color, Object3D, type Group, type InstancedMesh } from "three";
+import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
 import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
 
 const flakeDummy = new Object3D();
@@ -79,12 +80,20 @@ function DistantTreeline() {
   const trees = useMemo(() => {
     const items: { position: [number, number, number]; scale: number; rotation: number; tint: Color }[] = [];
     const tints = ["#2c6152", "#255547", "#33705d", "#20493e", "#3a7a64"].map((color) => new Color(color));
+    // Every place that can rise stands inside this ring, so the ring is cut
+    // around all of them from the start — a segment cannot push trees aside
+    // once they have been baked into an instanced mesh.
+    const clearings = Object.values(VILLAGE_SEGMENTS).map((segment) => segment.clearing);
+
     for (let index = 0; index < 168; index += 1) {
       const angle = (index / 168) * Math.PI * 2 + hash(index * 1.7) * 0.22;
       const band = index % 3;
       const distance = 17.6 + band * 3.4 + hash(index * 4.1) * 4.4;
+      const x = Math.sin(angle) * distance;
+      const z = Math.cos(angle) * distance;
+      if (clearings.some((clearing) => Math.hypot(x - clearing.x, z - clearing.z) < clearing.radius)) continue;
       items.push({
-        position: [Math.sin(angle) * distance, 0, Math.cos(angle) * distance],
+        position: [x, 0, z],
         scale: 1.15 + hash(index * 2.9) * 1.2,
         rotation: hash(index * 6.3) * Math.PI * 2,
         tint: tints[index % tints.length],
