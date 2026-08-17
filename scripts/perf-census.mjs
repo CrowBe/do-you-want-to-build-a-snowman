@@ -29,8 +29,22 @@ const SEGMENTS = [
 
 /** Ceilings, not targets. Passing means nothing has regressed, not that it is fast. */
 const BUDGETS = {
-  /** Distinct materials with every place open. Each one is its own shader. */
-  materials: 3000,
+  /**
+   * Distinct materials with every place open. Each one is its own shader.
+   *
+   * The whole world costs 495 of these now that the village is built out of
+   * `sharedSurfaces` — it was 2,794, one per mesh. This ceiling is deliberately
+   * close to that: the failure it exists to catch is somebody writing
+   * `<meshStandardMaterial color="#eef4f9" roughness={1} />` in JSX again, and a
+   * loose ceiling would let a hundred of them back in before it noticed.
+   */
+  materials: 700,
+  /**
+   * Distinct geometries, for the same reason. No shader hangs off a geometry, so
+   * duplicating one costs less than duplicating a material — but it is the same
+   * mistake, and it shows up here first.
+   */
+  geometries: 560,
   /**
    * Things re-rendered into the shadow map every frame, instances counted
    * individually. This is a ceiling to stop it drifting back up, not a target:
@@ -99,7 +113,16 @@ try {
 
   note("");
   if (previous.materials > BUDGETS.materials) {
-    failures.push(`${previous.materials} distinct materials, over the budget of ${BUDGETS.materials}.`);
+    failures.push(
+      `${previous.materials} distinct materials, over the budget of ${BUDGETS.materials}. ` +
+        "Take the surface from `surfaces` in src/rendering/sharedSurfaces.ts instead of writing a material in JSX.",
+    );
+  }
+  if (previous.geometries > BUDGETS.geometries) {
+    failures.push(
+      `${previous.geometries} distinct geometries, over the budget of ${BUDGETS.geometries}. ` +
+        "Take the shape from `shapes` in src/rendering/sharedSurfaces.ts instead of writing a geometry in JSX.",
+    );
   }
   if (previous.shadowCasters > BUDGETS.shadowCasters) {
     failures.push(`${previous.shadowCasters} shadow casters, over the budget of ${BUDGETS.shadowCasters}.`);

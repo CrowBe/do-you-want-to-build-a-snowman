@@ -139,6 +139,9 @@ const SPRITE_DEFAULTS = {
   map: null as Texture | null,
 };
 
+/** The parameters a lit surface is described by, for passing one around. */
+export type StandardSurface = Partial<typeof STANDARD_DEFAULTS>;
+
 export const surfaces = {
   /** A lit surface: snow, timber, stone, painted metal, glowing lamp glass. */
   standard: pool(STANDARD_DEFAULTS, (resolved) => new MeshStandardMaterial(resolved)),

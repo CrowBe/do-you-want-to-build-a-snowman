@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Vec3 } from "../../game/types";
-import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { Firewood } from "./segmentKit";
 
@@ -57,16 +57,16 @@ export function Fence({
   return (
     <RigidBody type="fixed" colliders={false} position={[...position]} rotation={[0, rotation, 0]}>
       <CuboidCollider args={[length / 2, 0.5, 0.1]} position={[0, 0.5, 0]} />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.box(0.12, 0.88, 0.12)}
-        material={surfaces.standard({ roughness: 0.96 })}
+        surface={{ roughness: 0.96 }}
         instances={timbers}
         castShadow
         receiveShadow
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.sphere(0.075, 9, 6)}
-        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+        surface={{ color: "#eef4f9", roughness: 1 }}
         instances={caps}
         castShadow
       />

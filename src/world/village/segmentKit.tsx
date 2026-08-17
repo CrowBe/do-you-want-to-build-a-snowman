@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, DoubleSide, type Group, type Mesh } from "three";
 import type { Vec3 } from "../../game/types";
-import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
 import { PooledLight } from "../../rendering/PointLightPool";
 import { getGlowTexture } from "../../rendering/proceduralTextures";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
@@ -205,15 +205,15 @@ export function LittlePine({ scale = 1, tint = 0 }: { scale?: number; tint?: num
       />
       {/* White base material, so each instance's own colour comes through
           exactly — three.js multiplies the instance colour into it. */}
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cone(1, 1, 8)}
-        material={surfaces.standard({ roughness: 0.95, flatShading: true })}
+        surface={{ roughness: 0.95, flatShading: true }}
         instances={tiers}
         castShadow
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cone(1, 1, 8)}
-        material={surfaces.standard({ color: "#e9f0f6", roughness: 1, flatShading: true })}
+        surface={{ color: "#e9f0f6", roughness: 1, flatShading: true }}
         instances={caps}
       />
     </group>
@@ -300,9 +300,9 @@ export function SnowPlatform({
       </RisingPiece>
       <RisingPiece position={[x, 0.005, z]} delay={0.08} revealedAt={revealedAt}>
         <group>
-          <InstancedProp
+          <RepeatedProp
             geometry={shapes.sphere(1, 12, 8)}
-            material={surfaces.standard({ roughness: 0.98 })}
+            surface={{ roughness: 0.98 }}
             instances={bank}
             castShadow
             receiveShadow
@@ -482,9 +482,9 @@ export function Bunting({
           />
         );
       })}
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cone(0.13, 0.3, 3)}
-        material={surfaces.standard({ roughness: 0.9, side: DoubleSide })}
+        surface={{ roughness: 0.9, side: DoubleSide }}
         instances={flags}
       />
     </group>
@@ -599,9 +599,9 @@ export function Firewood({
 
   return (
     <group>
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cylinder(0.105, 0.105, length, segments)}
-        material={surfaces.standard({ roughness: 0.98 })}
+        surface={{ roughness: 0.98 }}
         instances={logs}
         castShadow
         receiveShadow

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { DoubleSide, type Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { InstancedProp, type PropInstance } from "../../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
 import { getSmokeTexture } from "../../../rendering/proceduralTextures";
 import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
@@ -96,9 +96,9 @@ function BakeOven() {
         geometry={shapes.box(3.1, 0.84, 2.3)}
         material={surfaces.standard({ color: "#8e8377", roughness: 1 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.dodecahedron(1, 0)}
-        material={surfaces.standard({ roughness: 1 })}
+        surface={{ roughness: 1 }}
         instances={kerb}
         castShadow
       />
@@ -179,9 +179,9 @@ function BakeOven() {
         geometry={shapes.cylinder(0.24, 0.24, 0.34, 10)}
         material={surfaces.standard({ color: "#a8794f", roughness: 0.96 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.sphere(0.16, 10, 7)}
-        material={surfaces.standard({ roughness: 0.94 })}
+        surface={{ roughness: 0.94 }}
         instances={loaves}
         castShadow
       />
@@ -259,14 +259,14 @@ function CocoaPot() {
         material={brass}
       />
       {/* Coals under the pot. */}
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.dodecahedron(1, 0)}
-        material={surfaces.standard({
+        surface={{
           color: "#ff7a3a",
           emissive: "#ff6a25",
           emissiveIntensity: 1.9,
           roughness: 0.7,
-        })}
+        }}
         instances={coals}
         castShadow
       />

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { Euler } from "three";
 import type { Vec3 } from "../../game/types";
-import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 
 const LAYERS = [
@@ -96,23 +96,23 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
           material={surfaces.standard({ color: "#e6edf4", roughness: 1 })}
         />
 
-        <InstancedProp
+        <RepeatedProp
           geometry={shapes.cone(1, 1, 9)}
-          material={surfaces.standard({ roughness: 0.96 })}
+          surface={{ roughness: 0.96 }}
           instances={needles}
           castShadow
           receiveShadow
         />
-        <InstancedProp
+        <RepeatedProp
           geometry={shapes.sphere(1, 12, 7)}
-          material={surfaces.standard({ roughness: 0.98 })}
+          surface={{ roughness: 0.98 }}
           instances={clumps}
           castShadow
           receiveShadow
         />
-        <InstancedProp
+        <RepeatedProp
           geometry={shapes.cone(1, 1, 8)}
-          material={surfaces.standard({ color: "#39795f", roughness: 0.97 })}
+          surface={{ color: "#39795f", roughness: 0.97 }}
           instances={skirts}
           castShadow
         />

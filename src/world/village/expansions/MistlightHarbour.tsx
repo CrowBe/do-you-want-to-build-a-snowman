@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { InstancedProp, type PropInstance } from "../../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
 import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
@@ -112,9 +112,9 @@ function FishingHut() {
 
   return (
     <group>
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cylinder(0.1, 0.12, 0.6, 7)}
-        material={surfaces.standard({ color: "#5f4433", roughness: 0.98 })}
+        surface={{ color: "#5f4433", roughness: 0.98 }}
         instances={stilts}
         castShadow
       />
@@ -170,9 +170,9 @@ function FishingHut() {
         <PooledLight position={[0, 0, -0.5]} color="#ffbd62" intensity={1.8} distance={5} />
       </group>
       {/* Net hung out to dry along one wall. */}
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.torus(0.16, 0.014, 4, 10)}
-        material={surfaces.standard({ color: "#c7bfa6", roughness: 1 })}
+        surface={{ color: "#c7bfa6", roughness: 1 }}
         instances={net}
         castShadow
       />
@@ -290,9 +290,9 @@ function Jetty() {
         geometry={shapes.box(3.8, 0.14, 1.4)}
         material={surfaces.standard({ color: "#8a6547", roughness: 0.95 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.box(0.34, 0.03, 1.36)}
-        material={surfaces.standard({ roughness: 1 })}
+        surface={{ roughness: 1 }}
         instances={planks}
         castShadow
       />
@@ -304,9 +304,9 @@ function Jetty() {
         geometry={shapes.box(0.6, 0.16, 1.3)}
         material={surfaces.standard({ color: "#7d5738", roughness: 0.96 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cylinder(0.09, 0.11, 0.42, 7)}
-        material={surfaces.standard({ color: "#5f4433", roughness: 0.98 })}
+        surface={{ color: "#5f4433", roughness: 0.98 }}
         instances={piles}
         castShadow
       />

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { BUILD_SITE_POSITION } from "../../game/constants";
-import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 
 /**
@@ -62,23 +62,23 @@ export function BuildArea() {
         material={surfaces.standard({ color: "#e9f0f6", roughness: 0.97 })}
       />
 
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.dodecahedron(1, 0)}
-        material={surfaces.standard({ roughness: 1 })}
+        surface={{ roughness: 1 }}
         instances={stones}
         castShadow
         receiveShadow
       />
       {/* Snow settled on top of the kerb. */}
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.sphere(1, 10, 6)}
-        material={surfaces.standard({ color: "#f0f5fa", roughness: 1 })}
+        surface={{ color: "#f0f5fa", roughness: 1 }}
         instances={caps}
         castShadow
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cylinder(0.14, 0.16, 0.22, 12)}
-        material={surfaces.standard({ roughness: 0.62 })}
+        surface={{ roughness: 0.62 }}
         instances={markers}
         castShadow
       />

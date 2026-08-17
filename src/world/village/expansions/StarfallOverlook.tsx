@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { AdditiveBlending, DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { InstancedProp, type PropInstance } from "../../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
 import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
@@ -88,9 +88,9 @@ function Telescope() {
 
   return (
     <group>
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cylinder(0.035, 0.045, 1.1, 6)}
-        material={surfaces.standard({ color: "#6b5236", roughness: 0.9 })}
+        surface={{ color: "#6b5236", roughness: 0.9 }}
         instances={legs}
         castShadow
       />
@@ -264,9 +264,9 @@ function ViewingDeck() {
         geometry={shapes.box(4.8, 0.36, 2.4)}
         material={surfaces.standard({ color: "#8a6547", roughness: 0.95 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.box(0.4, 0.03, 2.3)}
-        material={surfaces.standard({ roughness: 1 })}
+        surface={{ roughness: 1 }}
         instances={planks}
         castShadow
       />
@@ -277,9 +277,9 @@ function ViewingDeck() {
         geometry={shapes.box(4.6, 0.18, 0.44)}
         material={surfaces.standard({ color: "#7d5738", roughness: 0.96 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.box(0.12, 0.72, 0.12)}
-        material={surfaces.standard({ color: "#6f5138", roughness: 0.97 })}
+        surface={{ color: "#6f5138", roughness: 0.97 }}
         instances={posts}
         castShadow
       />

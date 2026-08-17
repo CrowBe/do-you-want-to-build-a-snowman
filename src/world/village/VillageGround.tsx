@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, Object3D, type BufferGeometry, type InstancedMesh } from "three";
 import { WORLD_HALF_SIZE } from "../../game/constants";
-import { InstancedProp, type PropInstance } from "../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
 import { getSnowGroundTexture } from "../../rendering/proceduralTextures";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 
@@ -328,9 +328,9 @@ function OuterSnowfield() {
         geometry={shapes.circle(68, 64)}
         material={surfaces.standard({ color: "#e0e8f0", roughness: 0.97 })}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.sphere(1, 14, 9)}
-        material={surfaces.standard({ roughness: 0.98 })}
+        surface={{ roughness: 0.98 }}
         instances={mounds}
         receiveShadow
       />

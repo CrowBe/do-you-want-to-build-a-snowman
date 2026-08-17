@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
-import { InstancedProp, type PropInstance } from "../../../rendering/InstancedProp";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
 import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
@@ -32,9 +32,9 @@ function Reeds({ count = 7, color = "#b6a173" }: { count?: number; color?: strin
   );
 
   return (
-    <InstancedProp
+    <RepeatedProp
       geometry={shapes.cone(0.022, 0.44, 4)}
-      material={surfaces.standard({ roughness: 1 })}
+      surface={{ roughness: 1 }}
       instances={stalks}
       castShadow
     />

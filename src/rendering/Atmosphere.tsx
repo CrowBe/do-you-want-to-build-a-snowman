@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, Color, Object3D, type InstancedMesh } from "three";
 import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
-import { InstancedProp, type PropInstance } from "./InstancedProp";
+import { RepeatedProp, type PropInstance } from "./RepeatedProp";
 import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
 import { shapes, surfaces } from "./sharedSurfaces";
 
@@ -85,14 +85,14 @@ function DistantRidges() {
 
   return (
     <group>
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cone(1, 1, 7)}
-        material={surfaces.standard({ roughness: 1, flatShading: true })}
+        surface={{ roughness: 1, flatShading: true }}
         instances={rock}
       />
-      <InstancedProp
+      <RepeatedProp
         geometry={shapes.cone(1, 1, 7)}
-        material={surfaces.standard({ roughness: 1, flatShading: true })}
+        surface={{ roughness: 1, flatShading: true }}
         instances={snow}
       />
     </group>
