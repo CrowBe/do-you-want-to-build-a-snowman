@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MATERIAL_SPAWN_COUNTS, SNOW_LAYERS_REQUIRED, WORLD_HALF_SIZE } from "../constants";
+import { MATERIAL_STARTING_KIT, SNOW_LAYERS_REQUIRED, WORLD_HALF_SIZE } from "../constants";
 import type { SnowPersonLoadout } from "../types";
 import { useGameStore } from "../state/gameStore";
 import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
+import {
+  MATERIAL_BY_ID,
+  MATERIAL_DEFINITIONS,
+} from "../../snowpeople/materials/materialDefinitions";
 import { derivePersonality } from "../../snowpeople/building/construction";
 import { SEGMENT_IDS } from "../../world/village/segmentDefinitions";
 
@@ -36,12 +40,28 @@ const marketInventory = {
   buttons: 1,
 };
 
-describe("material spawning", () => {
-  it("creates the configured count of every material", () => {
+describe("the opening kit", () => {
+  it("lays out exactly what the starting kit asks for, and nothing else", () => {
     const spawns = createMaterialSpawns();
-    for (const [materialId, expectedCount] of Object.entries(MATERIAL_SPAWN_COUNTS)) {
+    for (const [materialId, expectedCount] of Object.entries(MATERIAL_STARTING_KIT)) {
       expect(spawns.filter((spawn) => spawn.definitionId === materialId)).toHaveLength(expectedCount);
     }
+    const kitTotal = Object.values(MATERIAL_STARTING_KIT).reduce((total, count) => total + count, 0);
+    expect(spawns).toHaveLength(kitTotal);
+  });
+
+  it("holds back every treasure that belongs to a place nobody has opened", () => {
+    const opening = new Set(createMaterialSpawns().map((spawn) => spawn.definitionId));
+    for (const material of MATERIAL_DEFINITIONS) {
+      if (material.requiresSegment) expect(opening.has(material.id), material.id).toBe(false);
+    }
+  });
+
+  it("starts nobody with more than one decorative treasure", () => {
+    const decorative = createMaterialSpawns().filter(
+      (spawn) => MATERIAL_BY_ID.get(spawn.definitionId)!.slot === "accessory",
+    );
+    expect(decorative).toHaveLength(1);
   });
 });
 

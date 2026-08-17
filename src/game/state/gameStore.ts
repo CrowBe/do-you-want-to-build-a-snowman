@@ -23,6 +23,7 @@ import {
   getMaterial,
 } from "../../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { spawnRuntime } from "../../world/materials/spawnRuntime";
 import { trailRuntime } from "../../world/village/trailRuntime";
 
 interface GameState {
@@ -37,6 +38,7 @@ interface GameState {
   toast: string | null;
   setInteractionTarget: (target: InteractionTarget) => void;
   collectMaterial: (instanceId: string) => string | null;
+  addWorldMaterial: (material: WorldMaterial) => void;
   openBuilder: () => void;
   closeBuilder: () => void;
   addSnowLayer: () => void;
@@ -81,6 +83,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     }));
     return material.definitionId;
   },
+  /**
+   * A treasure the village has just produced. Where it goes is decided outside
+   * the store, in `chooseSpawn`, so the rule stays testable without one.
+   */
+  addWorldMaterial: (material) => set((state) => ({
+    worldMaterials: [...state.worldMaterials, material],
+  })),
   openBuilder: () => set({ mode: "building", interactionTarget: null }),
   closeBuilder: () => set({ mode: "exploring" }),
   addSnowLayer: () => set((state) => ({
@@ -172,6 +181,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   clearToast: () => set({ toast: null }),
   resetGame: () => {
     trailRuntime.reset();
+    spawnRuntime.reset();
     set(initialState());
   },
 }));

@@ -81,6 +81,12 @@ export interface WorldMaterial {
   position: Vec3;
   rotation: number;
   surface: RestSurface;
+  /**
+   * When the village produced this one. Absent for the opening kit, which is
+   * already lying there — only a treasure that turned up mid-run settles into
+   * the snow in front of the player.
+   */
+  arrivedAt?: number;
 }
 
 export type Inventory = Record<string, number>;
