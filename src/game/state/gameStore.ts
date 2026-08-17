@@ -1,9 +1,5 @@
 import { create } from "zustand";
-import {
-  BUILD_SITE_POSITION,
-  PLAYER_START_POSITION,
-  SNOW_LAYERS_REQUIRED,
-} from "../constants";
+import { BUILD_SITE_POSITION, SNOW_LAYERS_REQUIRED } from "../constants";
 import type {
   ConstructionSlot,
   GameMode,
@@ -12,7 +8,6 @@ import type {
   SnowPersonDraft,
   SnowPersonLoadout,
   SnowPersonState,
-  Vec3,
   VillageSegmentId,
   VillageSegmentState,
   WorldMaterial,
@@ -32,7 +27,6 @@ import { trailRuntime } from "../../world/village/trailRuntime";
 
 interface GameState {
   mode: GameMode;
-  playerPosition: Vec3;
   worldMaterials: WorldMaterial[];
   inventory: Inventory;
   snowDraft: SnowPersonDraft;
@@ -41,7 +35,6 @@ interface GameState {
   interactionTarget: InteractionTarget;
   latestSnowPersonId: string | null;
   toast: string | null;
-  setPlayerPosition: (position: Vec3) => void;
   setInteractionTarget: (target: InteractionTarget) => void;
   collectMaterial: (instanceId: string) => string | null;
   openBuilder: () => void;
@@ -58,7 +51,6 @@ interface GameState {
 
 const initialState = () => ({
   mode: "exploring" as const,
-  playerPosition: PLAYER_START_POSITION,
   worldMaterials: createMaterialSpawns(),
   inventory: {} as Inventory,
   snowDraft: { snowLayers: 0, loadout: {} } as SnowPersonDraft,
@@ -71,7 +63,6 @@ const initialState = () => ({
 
 export const useGameStore = create<GameState>((set, get) => ({
   ...initialState(),
-  setPlayerPosition: (position) => set({ playerPosition: position }),
   setInteractionTarget: (target) => {
     const current = get().interactionTarget;
     const unchanged = current?.kind === target?.kind && current?.label === target?.label;

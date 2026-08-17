@@ -1,4 +1,5 @@
 import type { SnowPersonLoadout, Vec3 } from "../game/types";
+import { shapes, surfaces } from "../rendering/sharedSurfaces";
 import { MaterialShape } from "../world/materials/MaterialShape";
 import { getMaterial } from "./materials/materialDefinitions";
 
@@ -25,10 +26,15 @@ function Snowball({
   color: string;
 }) {
   return (
-    <mesh position={[...position]} scale={[...scale]} rotation={[...rotation]} castShadow receiveShadow>
-      <icosahedronGeometry args={[radius, 3]} />
-      <meshStandardMaterial color={color} roughness={0.92} />
-    </mesh>
+    <mesh
+      position={[...position]}
+      scale={[...scale]}
+      rotation={[...rotation]}
+      castShadow
+      receiveShadow
+      geometry={shapes.icosahedron(radius, 3)}
+      material={surfaces.standard({ color, roughness: 0.92 })}
+    />
   );
 }
 
@@ -51,10 +57,14 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
             rotation={[0.03, 0.08, -0.035]}
             color="#e9f0f6"
           />
-          <mesh position={[0, 0.11, 0]} scale={[1, 0.2, 0.86]} castShadow receiveShadow>
-            <sphereGeometry args={[0.66, 16, 8]} />
-            <meshStandardMaterial color="#eaf5fa" roughness={0.98} />
-          </mesh>
+          <mesh
+            position={[0, 0.11, 0]}
+            scale={[1, 0.2, 0.86]}
+            castShadow
+            receiveShadow
+            geometry={shapes.sphere(0.66, 16, 8)}
+            material={surfaces.standard({ color: "#eaf5fa", roughness: 0.98 })}
+          />
         </>
       ) : null}
 
@@ -79,27 +89,38 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
           />
           {[-1, 1].map((side) => (
             <group key={side}>
-              <mesh position={[side * 0.13, 1.94, 0.35]} scale={[0.82, 1, 0.4]} castShadow>
-                <sphereGeometry args={[0.052, 10, 7]} />
-                <meshStandardMaterial color="#162f41" roughness={0.48} />
-              </mesh>
-              <mesh position={[side * 0.122, 1.958, 0.386]}>
-                <sphereGeometry args={[0.011, 6, 5]} />
-                <meshBasicMaterial color="#eef4f9" />
-              </mesh>
+              <mesh
+                position={[side * 0.13, 1.94, 0.35]}
+                scale={[0.82, 1, 0.4]}
+                castShadow
+                geometry={shapes.sphere(0.052, 10, 7)}
+                material={surfaces.standard({ color: "#162f41", roughness: 0.48 })}
+              />
+              <mesh
+                position={[side * 0.122, 1.958, 0.386]}
+                geometry={shapes.sphere(0.011, 6, 5)}
+                material={surfaces.basic({ color: "#eef4f9" })}
+              />
             </group>
           ))}
           {[-0.16, -0.08, 0, 0.08, 0.16].map((x, index) => (
-            <mesh key={x} position={[x, 1.685 - Math.abs(index - 2) * 0.024, 0.345]} castShadow>
-              <sphereGeometry args={[0.023, 7, 5]} />
-              <meshStandardMaterial color="#263f4e" roughness={0.72} />
-            </mesh>
+            <mesh
+              key={x}
+              position={[x, 1.685 - Math.abs(index - 2) * 0.024, 0.345]}
+              castShadow
+              geometry={shapes.sphere(0.023, 7, 5)}
+              material={surfaces.standard({ color: "#263f4e", roughness: 0.72 })}
+            />
           ))}
           {[[-0.27, 2.11, -0.03, 0.067], [0.2, 2.14, -0.06, 0.052]].map(([x, y, z, size], index) => (
-            <mesh key={index} position={[x, y, z]} scale={[1.1, 0.7, 1]} castShadow>
-              <sphereGeometry args={[size, 8, 6]} />
-              <meshStandardMaterial color="#eef4f9" roughness={1} />
-            </mesh>
+            <mesh
+              key={index}
+              position={[x, y, z]}
+              scale={[1.1, 0.7, 1]}
+              castShadow
+              geometry={shapes.sphere(size, 8, 6)}
+              material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+            />
           ))}
         </>
       ) : null}

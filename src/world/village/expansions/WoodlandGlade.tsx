@@ -1,8 +1,12 @@
+import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
+import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
   Brazier,
+  Firewood,
   Glow,
   IceSheet,
   LanternPost,
@@ -14,23 +18,26 @@ import {
 
 /** Reeds and dry grass poking through the shore ice. */
 function Reeds({ count = 7, color = "#b6a173" }: { count?: number; color?: string }) {
+  const stalks = useMemo<PropInstance[]>(
+    () => Array.from({ length: count }, (_, index) => {
+      const angle = index * 1.31;
+      return {
+        position: [Math.cos(angle) * 0.18, 0.22, Math.sin(angle) * 0.14],
+        rotation: [Math.sin(angle) * 0.22, angle, Math.cos(angle) * 0.26],
+        scale: [1, (0.44 + (index % 3) * 0.12) / 0.44, 1],
+        color: index % 3 ? color : "#8f9a6d",
+      };
+    }),
+    [color, count],
+  );
+
   return (
-    <group>
-      {Array.from({ length: count }, (_, index) => {
-        const angle = index * 1.31;
-        return (
-          <mesh
-            key={index}
-            position={[Math.cos(angle) * 0.18, 0.22, Math.sin(angle) * 0.14]}
-            rotation={[Math.sin(angle) * 0.22, angle, Math.cos(angle) * 0.26]}
-            castShadow
-          >
-            <coneGeometry args={[0.022, 0.44 + (index % 3) * 0.12, 4]} />
-            <meshStandardMaterial color={index % 3 ? color : "#8f9a6d"} roughness={1} />
-          </mesh>
-        );
-      })}
-    </group>
+    <RepeatedProp
+      geometry={shapes.cone(0.022, 0.44, 4)}
+      surface={{ roughness: 1 }}
+      instances={stalks}
+      castShadow
+    />
   );
 }
 
@@ -38,53 +45,75 @@ function Reeds({ count = 7, color = "#b6a173" }: { count?: number; color?: strin
 function Lodge() {
   return (
     <group>
-      <mesh position={[0, 1.05, 0]} castShadow receiveShadow>
-        <boxGeometry args={[3.1, 2.1, 2.5]} />
-        <meshStandardMaterial color="#e7c88e" roughness={0.92} />
-      </mesh>
+      <mesh
+        position={[0, 1.05, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(3.1, 2.1, 2.5)}
+        material={surfaces.standard({ color: "#e7c88e", roughness: 0.92 })}
+      />
       {/* Log courses across the front, so it reads as timber not a painted box. */}
       {[0.42, 0.94, 1.46, 1.98].map((y) => (
-        <mesh key={y} position={[0, y, -1.27]} rotation={[0, 0, Math.PI / 2]} castShadow>
-          <cylinderGeometry args={[0.09, 0.09, 3.06, 6]} />
-          <meshStandardMaterial color="#d8b87e" roughness={0.96} />
-        </mesh>
+        <mesh
+          key={y}
+          position={[0, y, -1.27]}
+          rotation={[0, 0, Math.PI / 2]}
+          castShadow
+          geometry={shapes.cylinder(0.09, 0.09, 3.06, 6)}
+          material={surfaces.standard({ color: "#d8b87e", roughness: 0.96 })}
+        />
       ))}
-      <mesh position={[0, 2.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[2.25, 1.45, 4]} />
-        <meshStandardMaterial color="#39715c" roughness={0.88} flatShading />
-      </mesh>
-      <mesh position={[0, 3.04, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.87, 0.28, 0.87]} castShadow>
-        <coneGeometry args={[2.2, 1.35, 4]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} flatShading />
-      </mesh>
+      <mesh
+        position={[0, 2.5, 0]}
+        rotation={[0, Math.PI / 4, 0]}
+        castShadow
+        geometry={shapes.cone(2.25, 1.45, 4)}
+        material={surfaces.standard({ color: "#39715c", roughness: 0.88, flatShading: true })}
+      />
+      <mesh
+        position={[0, 3.04, 0]}
+        rotation={[0, Math.PI / 4, 0]}
+        scale={[0.87, 0.28, 0.87]}
+        castShadow
+        geometry={shapes.cone(2.2, 1.35, 4)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true })}
+      />
       {/* Door, step, and a window with a lamp behind it. */}
-      <mesh position={[0, 0.72, -1.29]} castShadow>
-        <boxGeometry args={[0.68, 1.4, 0.08]} />
-        <meshStandardMaterial color="#a45a50" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 0.09, -1.62]} castShadow receiveShadow>
-        <boxGeometry args={[1.1, 0.18, 0.5]} />
-        <meshStandardMaterial color="#8b765f" roughness={0.94} />
-      </mesh>
+      <mesh
+        position={[0, 0.72, -1.29]}
+        castShadow
+        geometry={shapes.box(0.68, 1.4, 0.08)}
+        material={surfaces.standard({ color: "#a45a50", roughness: 0.8 })}
+      />
+      <mesh
+        position={[0, 0.09, -1.62]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(1.1, 0.18, 0.5)}
+        material={surfaces.standard({ color: "#8b765f", roughness: 0.94 })}
+      />
       <group position={[1.02, 1.34, -1.28]}>
-        <mesh castShadow><boxGeometry args={[0.66, 0.66, 0.1]} /><meshStandardMaterial color="#76543e" roughness={0.86} /></mesh>
-        <mesh position={[0, 0, -0.06]}>
-          <boxGeometry args={[0.5, 0.5, 0.05]} />
-          <meshStandardMaterial color="#ffd98f" emissive="#f6a63a" emissiveIntensity={2.1} roughness={0.32} />
-        </mesh>
+        <mesh
+          castShadow
+          geometry={shapes.box(0.66, 0.66, 0.1)}
+          material={surfaces.standard({ color: "#76543e", roughness: 0.86 })}
+        />
+        <mesh
+          position={[0, 0, -0.06]}
+          geometry={shapes.box(0.5, 0.5, 0.05)}
+          material={surfaces.standard({
+            color: "#ffd98f",
+            emissive: "#f6a63a",
+            emissiveIntensity: 2.1,
+            roughness: 0.32,
+          })}
+        />
         <Glow position={[0, 0, -0.16]} color="#ffc46a" scale={1.1} opacity={0.4} />
         <PooledLight position={[0, 0, -0.4]} color="#ffbd62" intensity={1.6} distance={4.4} />
       </group>
       {/* Firewood stacked under the eave. */}
       <group position={[-1.72, 0, -0.4]} rotation={[0, Math.PI / 2, 0]}>
-        {[[0.12, 3], [0.34, 2]].map(([y, count]) =>
-          Array.from({ length: count }, (_, index) => (
-            <mesh key={`${y}-${index}`} position={[(index - (count - 1) / 2) * 0.23, y, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.105, 0.105, 0.86, 8]} />
-              <meshStandardMaterial color={index % 2 ? "#8a6a4c" : "#775a41"} roughness={0.98} />
-            </mesh>
-          )),
-        )}
+        <Firewood rows={[{ y: 0.12, count: 3 }, { y: 0.34, count: 2 }]} length={0.86} segments={8} />
       </group>
     </group>
   );
@@ -116,10 +145,12 @@ export function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
 
       {/* Swept ground around the meeting spot, where the pines were cleared. */}
       <RisingPiece position={[0, 0.03, 17.9]} delay={0.14} revealedAt={at}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[2.6, 28]} />
-          <meshStandardMaterial color="#ded9cd" roughness={1} />
-        </mesh>
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          geometry={shapes.circle(2.6, 28)}
+          material={surfaces.standard({ color: "#ded9cd", roughness: 1 })}
+        />
       </RisingPiece>
 
       <RisingPiece position={[3.0, 0.04, 17.8]} delay={0.3} revealedAt={at} puff={2.2}>

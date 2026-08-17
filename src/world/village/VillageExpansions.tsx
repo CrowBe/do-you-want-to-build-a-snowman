@@ -6,6 +6,7 @@ import { FrostfairMarket } from "./expansions/FrostfairMarket";
 import { MistlightHarbour } from "./expansions/MistlightHarbour";
 import { StarfallOverlook } from "./expansions/StarfallOverlook";
 import { WoodlandGlade } from "./expansions/WoodlandGlade";
+import { RisingPieces } from "./segmentKit";
 
 const SEGMENT_COMPONENTS: Record<VillageSegmentId, ComponentType<{ segment: VillageSegmentState }>> = {
   "woodland-glade": WoodlandGlade,
@@ -17,8 +18,15 @@ const SEGMENT_COMPONENTS: Record<VillageSegmentId, ComponentType<{ segment: Vill
 
 export function VillageExpansions() {
   const segments = useGameStore((state) => state.revealedSegments);
-  return segments.map((segment) => {
-    const Segment = SEGMENT_COMPONENTS[segment.id];
-    return <Segment key={segment.id} segment={segment} />;
-  });
+  return (
+    <>
+      {/* One clock for every rising piece in every place, mounted for the whole
+          session so it is here before the first place is. */}
+      <RisingPieces />
+      {segments.map((segment) => {
+        const Segment = SEGMENT_COMPONENTS[segment.id];
+        return <Segment key={segment.id} segment={segment} />;
+      })}
+    </>
+  );
 }

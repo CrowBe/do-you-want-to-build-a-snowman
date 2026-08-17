@@ -1,9 +1,11 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { AdditiveBlending, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { AdditiveBlending, DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import type { VillageSegmentState } from "../../../game/types";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
+import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
   Brazier,
   Bunting,
@@ -39,19 +41,21 @@ function Aurora() {
 
   return (
     <group ref={group} position={[0, 0, 27]}>
+      {/* Each ribbon breathes on its own phase, so these materials must stay
+          private — written as JSX rather than taken from `surfaces`. */}
       {[0, 1, 2].map((index) => (
         <mesh
           key={index}
           position={[(index - 1) * 3.4, 9, -index * 2.2]}
           rotation={[0.24, (index - 1) * 0.28, 0]}
+          geometry={shapes.plane(7.5 - index * 1.1, 7 + index * 1.4, 1, 1)}
         >
-          <planeGeometry args={[7.5 - index * 1.1, 7 + index * 1.4, 1, 1]} />
           <meshBasicMaterial
             color={index === 1 ? "#7ef0c8" : "#8fb8ff"}
             transparent
             opacity={0.18}
             depthWrite={false}
-            side={2}
+            side={DoubleSide}
             blending={AdditiveBlending}
             fog={false}
             toneMapped={false}
@@ -71,41 +75,64 @@ function Telescope() {
     if (barrel.current) barrel.current.rotation.y = Math.sin(clock.elapsedTime * 0.12) * 0.5;
   });
 
+  const legs = useMemo<PropInstance[]>(
+    () => [0, 1, 2].map((index) => {
+      const angle = (index / 3) * Math.PI * 2;
+      return {
+        position: [Math.cos(angle) * 0.3, 0.5, Math.sin(angle) * 0.3] as [number, number, number],
+        rotation: [0, -angle, 0.28] as [number, number, number],
+      };
+    }),
+    [],
+  );
+
   return (
     <group>
-      {[0, 1, 2].map((index) => {
-        const angle = (index / 3) * Math.PI * 2;
-        return (
-          <mesh key={index} position={[Math.cos(angle) * 0.3, 0.5, Math.sin(angle) * 0.3]} rotation={[0, -angle, 0.28]} castShadow>
-            <cylinderGeometry args={[0.035, 0.045, 1.1, 6]} />
-            <meshStandardMaterial color="#6b5236" roughness={0.9} />
-          </mesh>
-        );
-      })}
-      <mesh position={[0, 1.02, 0]} castShadow>
-        <sphereGeometry args={[0.14, 12, 8]} />
-        <meshStandardMaterial color="#7d6a4a" metalness={0.5} roughness={0.42} />
-      </mesh>
+      <RepeatedProp
+        geometry={shapes.cylinder(0.035, 0.045, 1.1, 6)}
+        surface={{ color: "#6b5236", roughness: 0.9 }}
+        instances={legs}
+        castShadow
+      />
+      <mesh
+        position={[0, 1.02, 0]}
+        castShadow
+        geometry={shapes.sphere(0.14, 12, 8)}
+        material={surfaces.standard({ color: "#7d6a4a", metalness: 0.5, roughness: 0.42 })}
+      />
       <group ref={barrel} position={[0, 1.08, 0]}>
         <group rotation={[-0.72, 0, 0]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.13, 0.17, 1.35, 14]} />
-            <meshStandardMaterial color="#c99a4e" metalness={0.62} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 0.76, 0]} castShadow>
-            <cylinderGeometry args={[0.09, 0.12, 0.3, 12]} />
-            <meshStandardMaterial color="#8f6f38" metalness={0.6} roughness={0.34} />
-          </mesh>
+          <mesh
+            castShadow
+            geometry={shapes.cylinder(0.13, 0.17, 1.35, 14)}
+            material={surfaces.standard({ color: "#c99a4e", metalness: 0.62, roughness: 0.3 })}
+          />
+          <mesh
+            position={[0, 0.76, 0]}
+            castShadow
+            geometry={shapes.cylinder(0.09, 0.12, 0.3, 12)}
+            material={surfaces.standard({ color: "#8f6f38", metalness: 0.6, roughness: 0.34 })}
+          />
           {[-0.42, 0.3].map((y) => (
-            <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <torusGeometry args={[0.16, 0.022, 6, 16]} />
-              <meshStandardMaterial color="#e0c07a" metalness={0.66} roughness={0.28} />
-            </mesh>
+            <mesh
+              key={y}
+              position={[0, y, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              castShadow
+              geometry={shapes.torus(0.16, 0.022, 6, 16)}
+              material={surfaces.standard({ color: "#e0c07a", metalness: 0.66, roughness: 0.28 })}
+            />
           ))}
-          <mesh position={[0, -0.74, 0]}>
-            <cylinderGeometry args={[0.15, 0.15, 0.03, 14]} />
-            <meshStandardMaterial color="#1c3550" emissive="#5aa8e8" emissiveIntensity={0.8} roughness={0.2} />
-          </mesh>
+          <mesh
+            position={[0, -0.74, 0]}
+            geometry={shapes.cylinder(0.15, 0.15, 0.03, 14)}
+            material={surfaces.standard({
+              color: "#1c3550",
+              emissive: "#5aa8e8",
+              emissiveIntensity: 0.8,
+              roughness: 0.2,
+            })}
+          />
         </group>
       </group>
       <Glow position={[0, 1.5, 0]} color="#a8d8ff" scale={1.2} opacity={0.28} />
@@ -117,18 +144,27 @@ function Telescope() {
 function StandingStone({ height = 2.2, rune = "#a8d8ff" }: { height?: number; rune?: string }) {
   return (
     <group>
-      <mesh position={[0, height / 2, 0]} rotation={[0.05, 0.4, 0.04]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.34, 0.48, height, 6]} />
-        <meshStandardMaterial color="#7f8894" roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0, height + 0.02, 0]} scale={[0.42, 0.16, 0.42]} castShadow>
-        <sphereGeometry args={[1, 10, 7]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} />
-      </mesh>
-      <mesh position={[0, height * 0.58, 0.36]} rotation={[0, 0.1, 0]}>
-        <planeGeometry args={[0.26, 0.46]} />
-        <meshBasicMaterial color={rune} transparent opacity={0.85} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <mesh
+        position={[0, height / 2, 0]}
+        rotation={[0.05, 0.4, 0.04]}
+        castShadow
+        receiveShadow
+        geometry={shapes.cylinder(0.34, 0.48, height, 6)}
+        material={surfaces.standard({ color: "#7f8894", roughness: 1, flatShading: true })}
+      />
+      <mesh
+        position={[0, height + 0.02, 0]}
+        scale={[0.42, 0.16, 0.42]}
+        castShadow
+        geometry={shapes.sphere(1, 10, 7)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
+      <mesh
+        position={[0, height * 0.58, 0.36]}
+        rotation={[0, 0.1, 0]}
+        geometry={shapes.plane(0.26, 0.46)}
+        material={surfaces.basic({ color: rune, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })}
+      />
       <Glow position={[0, height * 0.58, 0.44]} color={rune} scale={1} opacity={0.4} />
     </group>
   );
@@ -141,18 +177,31 @@ function StarLampPost({ color = "#a8d8ff" }: { color?: string }) {
     if (star.current) star.current.rotation.y = clock.elapsedTime * 0.35;
   });
 
+  const paper = surfaces.standard({
+    color,
+    emissive: color,
+    emissiveIntensity: 2.4,
+    roughness: 0.35,
+    flatShading: true,
+  });
+
   return (
     <group>
-      <mesh position={[0, 1.1, 0]} castShadow>
-        <cylinderGeometry args={[0.04, 0.06, 2.2, 7]} />
-        <meshStandardMaterial color="#5b6774" roughness={0.86} metalness={0.14} />
-      </mesh>
+      <mesh
+        position={[0, 1.1, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.04, 0.06, 2.2, 7)}
+        material={surfaces.standard({ color: "#5b6774", roughness: 0.86, metalness: 0.14 })}
+      />
       <group ref={star} position={[0, 2.42, 0]}>
         {[0, 1].map((index) => (
-          <mesh key={index} rotation={[0, 0, index * Math.PI / 2]} castShadow>
-            <octahedronGeometry args={[0.32, 0]} />
-            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.4} roughness={0.35} flatShading />
-          </mesh>
+          <mesh
+            key={index}
+            rotation={[0, 0, index * Math.PI / 2]}
+            castShadow
+            geometry={shapes.octahedron(0.32, 0)}
+            material={paper}
+          />
         ))}
       </group>
       <Glow position={[0, 2.42, 0]} color={color} scale={2} opacity={0.55} />
@@ -165,20 +214,90 @@ function StarLampPost({ color = "#a8d8ff" }: { color?: string }) {
 function Sled() {
   return (
     <group rotation={[0, 0, -0.5]}>
-      <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.62, 0.07, 1.2]} />
-        <meshStandardMaterial color="#a4643c" roughness={0.92} />
-      </mesh>
+      <mesh
+        position={[0, 0.24, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(0.62, 0.07, 1.2)}
+        material={surfaces.standard({ color: "#a4643c", roughness: 0.92 })}
+      />
       {[-0.24, 0.24].map((x) => (
-        <mesh key={x} position={[x, 0.13, 0]} castShadow>
-          <boxGeometry args={[0.07, 0.16, 1.24]} />
-          <meshStandardMaterial color="#d1462f" roughness={0.86} />
-        </mesh>
+        <mesh
+          key={x}
+          position={[x, 0.13, 0]}
+          castShadow
+          geometry={shapes.box(0.07, 0.16, 1.24)}
+          material={surfaces.standard({ color: "#d1462f", roughness: 0.86 })}
+        />
       ))}
-      <mesh position={[0, 0.42, -0.5]} rotation={[0.5, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.03, 0.03, 0.6, 6]} />
-        <meshStandardMaterial color="#cbbb97" roughness={1} />
-      </mesh>
+      <mesh
+        position={[0, 0.42, -0.5]}
+        rotation={[0.5, 0, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.03, 0.03, 0.6, 6)}
+        material={surfaces.standard({ color: "#cbbb97", roughness: 1 })}
+      />
+    </group>
+  );
+}
+
+/** The viewing deck along the far edge, with a rail to lean on. */
+function ViewingDeck() {
+  const planks = useMemo<PropInstance[]>(
+    () => Array.from({ length: 10 }, (_, index) => ({
+      position: [-2.16 + index * 0.48, 0.37, 0],
+      color: index % 2 ? "#7d5738" : "#916744",
+    })),
+    [],
+  );
+  const posts = useMemo<PropInstance[]>(
+    () => [-2.2, 0, 2.2].map((x) => ({ position: [x, 0.72, 1.1] as [number, number, number] })),
+    [],
+  );
+
+  return (
+    <group>
+      <mesh
+        position={[0, 0.18, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(4.8, 0.36, 2.4)}
+        material={surfaces.standard({ color: "#8a6547", roughness: 0.95 })}
+      />
+      <RepeatedProp
+        geometry={shapes.box(0.4, 0.03, 2.3)}
+        surface={{ roughness: 1 }}
+        instances={planks}
+        castShadow
+      />
+      <mesh
+        position={[0, 0.09, -1.32]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(4.6, 0.18, 0.44)}
+        material={surfaces.standard({ color: "#7d5738", roughness: 0.96 })}
+      />
+      <RepeatedProp
+        geometry={shapes.box(0.12, 0.72, 0.12)}
+        surface={{ color: "#6f5138", roughness: 0.97 }}
+        instances={posts}
+        castShadow
+      />
+      <mesh
+        position={[0, 1.04, 1.1]}
+        rotation={[0, 0, Math.PI / 2]}
+        castShadow
+        geometry={shapes.cylinder(0.055, 0.055, 4.7, 7)}
+        material={surfaces.standard({ color: "#8f6a4b", roughness: 0.97 })}
+      />
+      <mesh
+        position={[0, 1.1, 1.1]}
+        rotation={[0, 0, Math.PI / 2]}
+        scale={[0.6, 1, 1.2]}
+        geometry={shapes.cylinder(0.055, 0.055, 4.6, 6)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
+      <group position={[1.7, 0.36, 0.5]}><Sled /></group>
     </group>
   );
 }
@@ -210,45 +329,16 @@ export function StarfallOverlook({ segment }: { segment: VillageSegmentState }) 
       />
 
       <RisingPiece position={[0, 0.03, 25]} delay={0.14} revealedAt={at}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[3.2, 30]} />
-          <meshStandardMaterial color="#d5d5d0" roughness={1} />
-        </mesh>
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          geometry={shapes.circle(3.2, 30)}
+          material={surfaces.standard({ color: "#d5d5d0", roughness: 1 })}
+        />
       </RisingPiece>
 
-      {/* Viewing deck along the far edge, with a rail to lean on. */}
       <RisingPiece position={[0, 0, 28.2]} delay={0.3} revealedAt={at} puff={3}>
-        <group>
-          <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-            <boxGeometry args={[4.8, 0.36, 2.4]} />
-            <meshStandardMaterial color="#8a6547" roughness={0.95} />
-          </mesh>
-          {Array.from({ length: 10 }, (_, index) => (
-            <mesh key={index} position={[-2.16 + index * 0.48, 0.37, 0]} castShadow>
-              <boxGeometry args={[0.4, 0.03, 2.3]} />
-              <meshStandardMaterial color={index % 2 ? "#7d5738" : "#916744"} roughness={1} />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.09, -1.32]} castShadow receiveShadow>
-            <boxGeometry args={[4.6, 0.18, 0.44]} />
-            <meshStandardMaterial color="#7d5738" roughness={0.96} />
-          </mesh>
-          {[-2.2, 0, 2.2].map((x) => (
-            <mesh key={x} position={[x, 0.72, 1.1]} castShadow>
-              <boxGeometry args={[0.12, 0.72, 0.12]} />
-              <meshStandardMaterial color="#6f5138" roughness={0.97} />
-            </mesh>
-          ))}
-          <mesh position={[0, 1.04, 1.1]} rotation={[0, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.055, 0.055, 4.7, 7]} />
-            <meshStandardMaterial color="#8f6a4b" roughness={0.97} />
-          </mesh>
-          <mesh position={[0, 1.1, 1.1]} rotation={[0, 0, Math.PI / 2]} scale={[0.6, 1, 1.2]}>
-            <cylinderGeometry args={[0.055, 0.055, 4.6, 6]} />
-            <meshStandardMaterial color="#eef4f9" roughness={1} />
-          </mesh>
-          <group position={[1.7, 0.36, 0.5]}><Sled /></group>
-        </group>
+        <ViewingDeck />
       </RisingPiece>
 
       <RisingPiece position={[1.9, 0, 26.3]} delay={0.46} revealedAt={at} spin={0.5} puff={1.6}>

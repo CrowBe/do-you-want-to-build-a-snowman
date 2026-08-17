@@ -1,13 +1,16 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import type { Group } from "three";
+import { DoubleSide, type Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
+import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
 import { PooledLight } from "../../../rendering/PointLightPool";
 import { getSmokeTexture } from "../../../rendering/proceduralTextures";
+import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
 import {
   Bunting,
   Crate,
+  Firewood,
   Glow,
   LanternPost,
   LittlePine,
@@ -43,6 +46,8 @@ function OvenSmoke() {
 
   return (
     <group ref={group} position={[0, 0, 0]}>
+      {/* Each puff fades on its own clock, so these materials must stay private —
+          written as JSX rather than taken from `surfaces`. */}
       {[0, 1, 2, 3, 4, 5].map((index) => (
         <sprite key={index}>
           <spriteMaterial map={texture} transparent depthWrite={false} opacity={0} fog />
@@ -62,71 +67,124 @@ function BakeOven() {
     fire.current.scale.set(flicker, flicker * 1.05, flicker);
   });
 
+  const kerb = useMemo<PropInstance[]>(
+    () => Array.from({ length: 7 }, (_, index) => ({
+      position: [-1.3 + index * 0.44, 0.2 + (index % 2) * 0.06, 1.17],
+      rotation: index * 0.4,
+      scale: [0.26, 0.2, 0.14] as [number, number, number],
+      color: index % 2 ? "#9a9084" : "#a8a094",
+    })),
+    [],
+  );
+  const loaves = useMemo<PropInstance[]>(
+    () => [-0.7, -0.25, 0.2].map((x, index) => ({
+      position: [x, 0.92, 1.14] as [number, number, number],
+      rotation: index * 0.4,
+      scale: [1.5, 0.72, 0.9] as [number, number, number],
+      color: index % 2 ? "#d9a464" : "#c68d4f",
+    })),
+    [],
+  );
+
   return (
     <group>
       {/* Stone base course. */}
-      <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
-        <boxGeometry args={[3.1, 0.84, 2.3]} />
-        <meshStandardMaterial color="#8e8377" roughness={1} />
-      </mesh>
-      {Array.from({ length: 7 }, (_, index) => (
-        <mesh key={index} position={[-1.3 + index * 0.44, 0.2 + (index % 2) * 0.06, 1.17]} rotation={[0, index * 0.4, 0]} scale={[0.26, 0.2, 0.14]} castShadow>
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color={index % 2 ? "#9a9084" : "#a8a094"} roughness={1} />
-        </mesh>
-      ))}
+      <mesh
+        position={[0, 0.42, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(3.1, 0.84, 2.3)}
+        material={surfaces.standard({ color: "#8e8377", roughness: 1 })}
+      />
+      <RepeatedProp
+        geometry={shapes.dodecahedron(1, 0)}
+        surface={{ roughness: 1 }}
+        instances={kerb}
+        castShadow
+      />
       {/* Domed oven with its mouth cut into the front. */}
-      <mesh position={[0, 0.86, 0]} scale={[1.32, 1, 1]} castShadow receiveShadow>
-        <sphereGeometry args={[1.05, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial color="#b6a08c" roughness={0.98} />
-      </mesh>
-      <mesh position={[0, 1.62, 0]} scale={[1.24, 0.28, 0.94]} castShadow>
-        <sphereGeometry args={[1.02, 16, 10]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} />
-      </mesh>
+      <mesh
+        position={[0, 0.86, 0]}
+        scale={[1.32, 1, 1]}
+        castShadow
+        receiveShadow
+        geometry={shapes.sphere(1.05, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2)}
+        material={surfaces.standard({ color: "#b6a08c", roughness: 0.98 })}
+      />
+      <mesh
+        position={[0, 1.62, 0]}
+        scale={[1.24, 0.28, 0.94]}
+        castShadow
+        geometry={shapes.sphere(1.02, 16, 10)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
       <group position={[0, 0.98, 1.02]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.46, 0.46, 0.2, 14, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial color="#6f6459" roughness={1} side={2} />
-        </mesh>
+        <mesh
+          castShadow
+          geometry={shapes.cylinder(0.46, 0.46, 0.2, 14, 1, false, 0, Math.PI)}
+          material={surfaces.standard({ color: "#6f6459", roughness: 1, side: DoubleSide })}
+        />
         <group ref={fire} position={[0, -0.06, -0.16]}>
-          <mesh>
-            <sphereGeometry args={[0.34, 12, 8]} />
-            <meshStandardMaterial color="#ff8a2e" emissive="#ff7a1e" emissiveIntensity={3} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.06, 0.06]}>
-            <sphereGeometry args={[0.22, 10, 7]} />
-            <meshStandardMaterial color="#ffe9a8" emissive="#ffdf90" emissiveIntensity={3.2} roughness={0.3} />
-          </mesh>
+          <mesh
+            geometry={shapes.sphere(0.34, 12, 8)}
+            material={surfaces.standard({
+              color: "#ff8a2e",
+              emissive: "#ff7a1e",
+              emissiveIntensity: 3,
+              roughness: 0.4,
+            })}
+          />
+          <mesh
+            position={[0, 0.06, 0.06]}
+            geometry={shapes.sphere(0.22, 10, 7)}
+            material={surfaces.standard({
+              color: "#ffe9a8",
+              emissive: "#ffdf90",
+              emissiveIntensity: 3.2,
+              roughness: 0.3,
+            })}
+          />
         </group>
         <Glow position={[0, 0, 0.24]} color="#ff9a4d" scale={2.6} opacity={0.6} />
         <PooledLight position={[0, 0.1, 0.5]} color="#ff9a4d" intensity={6} distance={9.5} />
       </group>
       {/* Chimney and its smoke. */}
-      <mesh position={[0, 2.1, -0.6]} castShadow>
-        <boxGeometry args={[0.56, 1.3, 0.56]} />
-        <meshStandardMaterial color="#9a8b7c" roughness={1} />
-      </mesh>
-      <mesh position={[0, 2.8, -0.6]} scale={[0.66, 0.24, 0.66]} castShadow>
-        <sphereGeometry args={[0.5, 12, 8]} />
-        <meshStandardMaterial color="#eef4f9" roughness={1} />
-      </mesh>
+      <mesh
+        position={[0, 2.1, -0.6]}
+        castShadow
+        geometry={shapes.box(0.56, 1.3, 0.56)}
+        material={surfaces.standard({ color: "#9a8b7c", roughness: 1 })}
+      />
+      <mesh
+        position={[0, 2.8, -0.6]}
+        scale={[0.66, 0.24, 0.66]}
+        castShadow
+        geometry={shapes.sphere(0.5, 12, 8)}
+        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+      />
       <group position={[0, 2.9, -0.6]}><OvenSmoke /></group>
       {/* Bread peel leaning against the side, loaves on the ledge. */}
-      <mesh position={[1.72, 1.05, 0.4]} rotation={[0, 0, -0.24]} castShadow>
-        <cylinderGeometry args={[0.035, 0.04, 2, 6]} />
-        <meshStandardMaterial color="#b1855c" roughness={0.96} />
-      </mesh>
-      <mesh position={[1.46, 2.02, 0.4]} rotation={[0, 0, -0.24]} scale={[1, 1, 0.16]} castShadow>
-        <cylinderGeometry args={[0.24, 0.24, 0.34, 10]} />
-        <meshStandardMaterial color="#a8794f" roughness={0.96} />
-      </mesh>
-      {[-0.7, -0.25, 0.2].map((x, index) => (
-        <mesh key={x} position={[x, 0.92, 1.14]} rotation={[0, index * 0.4, 0]} scale={[1.5, 0.72, 0.9]} castShadow>
-          <sphereGeometry args={[0.16, 10, 7]} />
-          <meshStandardMaterial color={index % 2 ? "#d9a464" : "#c68d4f"} roughness={0.94} />
-        </mesh>
-      ))}
+      <mesh
+        position={[1.72, 1.05, 0.4]}
+        rotation={[0, 0, -0.24]}
+        castShadow
+        geometry={shapes.cylinder(0.035, 0.04, 2, 6)}
+        material={surfaces.standard({ color: "#b1855c", roughness: 0.96 })}
+      />
+      <mesh
+        position={[1.46, 2.02, 0.4]}
+        rotation={[0, 0, -0.24]}
+        scale={[1, 1, 0.16]}
+        castShadow
+        geometry={shapes.cylinder(0.24, 0.24, 0.34, 10)}
+        material={surfaces.standard({ color: "#a8794f", roughness: 0.96 })}
+      />
+      <RepeatedProp
+        geometry={shapes.sphere(0.16, 10, 7)}
+        surface={{ roughness: 0.94 }}
+        instances={loaves}
+        castShadow
+      />
     </group>
   );
 }
@@ -148,46 +206,74 @@ function CocoaPot() {
     });
   });
 
+  const brass = surfaces.standard({ color: "#6d7880", metalness: 0.5, roughness: 0.35 });
+  const coals = useMemo<PropInstance[]>(
+    () => [0, 1, 2, 3, 4].map((index) => {
+      const angle = index * 1.31;
+      return {
+        position: [Math.cos(angle) * 0.16, 0.06, Math.sin(angle) * 0.16] as [number, number, number],
+        scale: 0.09,
+      };
+    }),
+    [],
+  );
+
   return (
     <group>
       {[0, 1, 2].map((index) => {
         const angle = (index / 3) * Math.PI * 2;
         return (
-          <mesh key={index} position={[Math.cos(angle) * 0.3, 0.45, Math.sin(angle) * 0.3]} rotation={[0, -angle, 0.26]} castShadow>
-            <cylinderGeometry args={[0.035, 0.045, 1, 6]} />
-            <meshStandardMaterial color="#4b4038" metalness={0.3} roughness={0.7} />
-          </mesh>
+          <mesh
+            key={index}
+            position={[Math.cos(angle) * 0.3, 0.45, Math.sin(angle) * 0.3]}
+            rotation={[0, -angle, 0.26]}
+            castShadow
+            geometry={shapes.cylinder(0.035, 0.045, 1, 6)}
+            material={surfaces.standard({ color: "#4b4038", metalness: 0.3, roughness: 0.7 })}
+          />
         );
       })}
-      <mesh position={[0, 0.68, 0]} castShadow>
-        <cylinderGeometry args={[0.4, 0.34, 0.44, 16]} />
-        <meshStandardMaterial color="#3f4a52" metalness={0.42} roughness={0.42} />
-      </mesh>
-      <mesh position={[0, 0.9, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.37, 18]} />
-        <meshStandardMaterial color="#5b3520" roughness={0.5} />
-      </mesh>
-      <mesh position={[0, 0.9, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <torusGeometry args={[0.4, 0.03, 6, 20]} />
-        <meshStandardMaterial color="#6d7880" metalness={0.5} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 1.02, 0]} rotation={[0, 0, 0]} castShadow>
-        <torusGeometry args={[0.42, 0.022, 5, 20, Math.PI]} />
-        <meshStandardMaterial color="#6d7880" metalness={0.5} roughness={0.35} />
-      </mesh>
+      <mesh
+        position={[0, 0.68, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.4, 0.34, 0.44, 16)}
+        material={surfaces.standard({ color: "#3f4a52", metalness: 0.42, roughness: 0.42 })}
+      />
+      <mesh
+        position={[0, 0.9, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        geometry={shapes.circle(0.37, 18)}
+        material={surfaces.standard({ color: "#5b3520", roughness: 0.5 })}
+      />
+      <mesh
+        position={[0, 0.9, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        castShadow
+        geometry={shapes.torus(0.4, 0.03, 6, 20)}
+        material={brass}
+      />
+      <mesh
+        position={[0, 1.02, 0]}
+        castShadow
+        geometry={shapes.torus(0.42, 0.022, 5, 20, Math.PI)}
+        material={brass}
+      />
       {/* Coals under the pot. */}
-      {[0, 1, 2, 3, 4].map((index) => {
-        const angle = index * 1.31;
-        return (
-          <mesh key={index} position={[Math.cos(angle) * 0.16, 0.06, Math.sin(angle) * 0.16]} scale={0.09} castShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color="#ff7a3a" emissive="#ff6a25" emissiveIntensity={1.9} roughness={0.7} />
-          </mesh>
-        );
-      })}
+      <RepeatedProp
+        geometry={shapes.dodecahedron(1, 0)}
+        surface={{
+          color: "#ff7a3a",
+          emissive: "#ff6a25",
+          emissiveIntensity: 1.9,
+          roughness: 0.7,
+        }}
+        instances={coals}
+        castShadow
+      />
       <Glow position={[0, 0.12, 0]} color="#ff8a3d" scale={1.5} opacity={0.45} />
       <PooledLight position={[0, 0.3, 0]} color="#ff9a4d" intensity={2.4} distance={5} />
       <group ref={steam}>
+        {/* Private materials, same as the oven's smoke. */}
         {[0, 1, 2, 3].map((index) => (
           <sprite key={index}>
             <spriteMaterial map={texture} transparent depthWrite={false} opacity={0} fog />
@@ -202,27 +288,46 @@ function CocoaPot() {
 function TrestleTable() {
   return (
     <group>
-      <mesh position={[0, 0.52, 0]} castShadow receiveShadow>
-        <boxGeometry args={[2.4, 0.09, 0.86]} />
-        <meshStandardMaterial color="#a37b52" roughness={0.94} />
-      </mesh>
+      <mesh
+        position={[0, 0.52, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(2.4, 0.09, 0.86)}
+        material={surfaces.standard({ color: "#a37b52", roughness: 0.94 })}
+      />
       {[-1, 1].map((side) => (
         <group key={side}>
-          <mesh position={[side * 0.9, 0.24, 0]} rotation={[0, 0, side * 0.16]} castShadow>
-            <boxGeometry args={[0.1, 0.5, 0.68]} />
-            <meshStandardMaterial color="#7d5738" roughness={0.97} />
-          </mesh>
+          <mesh
+            position={[side * 0.9, 0.24, 0]}
+            rotation={[0, 0, side * 0.16]}
+            castShadow
+            geometry={shapes.box(0.1, 0.5, 0.68)}
+            material={surfaces.standard({ color: "#7d5738", roughness: 0.97 })}
+          />
           <group position={[0, 0, side * 0.86]} scale={0.82}><SnowBench length={2} snow={false} /></group>
         </group>
       ))}
       {/* Mugs somebody put down and did not come back for. */}
-      {[-0.72, -0.3, 0.5].map((x, index) => (
-        <group key={x} position={[x, 0.63, index % 2 ? 0.16 : -0.14]}>
-          <mesh castShadow><cylinderGeometry args={[0.09, 0.08, 0.16, 10]} /><meshStandardMaterial color={index ? "#e8d7c2" : "#d7b48d"} roughness={0.7} /></mesh>
-          <mesh position={[0, 0.082, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.075, 12]} /><meshStandardMaterial color="#5b3520" roughness={0.5} /></mesh>
-          <mesh position={[0.1, 0, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.045, 0.013, 5, 10]} /><meshStandardMaterial color={index ? "#e8d7c2" : "#d7b48d"} roughness={0.7} /></mesh>
-        </group>
-      ))}
+      {[-0.72, -0.3, 0.5].map((x, index) => {
+        const glaze = surfaces.standard({ color: index ? "#e8d7c2" : "#d7b48d", roughness: 0.7 });
+        return (
+          <group key={x} position={[x, 0.63, index % 2 ? 0.16 : -0.14]}>
+            <mesh castShadow geometry={shapes.cylinder(0.09, 0.08, 0.16, 10)} material={glaze} />
+            <mesh
+              position={[0, 0.082, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+              geometry={shapes.circle(0.075, 12)}
+              material={surfaces.standard({ color: "#5b3520", roughness: 0.5 })}
+            />
+            <mesh
+              position={[0.1, 0, 0]}
+              rotation={[0, 0, Math.PI / 2]}
+              geometry={shapes.torus(0.045, 0.013, 5, 10)}
+              material={glaze}
+            />
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -252,10 +357,12 @@ export function EmberlightHollow({ segment }: { segment: VillageSegmentState }) 
 
       {/* Trodden ground, warmed clear of snow around the oven. */}
       <RisingPiece position={[-17.9, 0.03, -2.4]} delay={0.14} revealedAt={at}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[3.1, 30]} />
-          <meshStandardMaterial color="#cdbfa9" roughness={1} />
-        </mesh>
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          geometry={shapes.circle(3.1, 30)}
+          material={surfaces.standard({ color: "#cdbfa9", roughness: 1 })}
+        />
       </RisingPiece>
 
       <RisingPiece position={[-19.5, 0, -2.4]} delay={0.3} revealedAt={at} spin={0.4} puff={3}>
@@ -280,16 +387,7 @@ export function EmberlightHollow({ segment }: { segment: VillageSegmentState }) 
         </RisingPiece>
       ))}
       <RisingPiece position={[-20.1, 0, -0.6]} delay={0.86} revealedAt={at}>
-        <group rotation={[0, Math.PI / 2, 0]}>
-          {[[0.13, 4], [0.35, 3], [0.56, 2]].map(([y, count]) =>
-            Array.from({ length: count as number }, (_, index) => (
-              <mesh key={`${y}-${index}`} position={[(index - ((count as number) - 1) / 2) * 0.23, y as number, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-                <cylinderGeometry args={[0.105, 0.105, 0.92, 9]} />
-                <meshStandardMaterial color={index % 2 ? "#8a6a4c" : "#775a41"} roughness={0.98} />
-              </mesh>
-            )),
-          )}
-        </group>
+        <group rotation={[0, Math.PI / 2, 0]}><Firewood /></group>
       </RisingPiece>
 
       {([[-15.2, -7.6, 0.86, 1], [-15.4, 2.8, 0.94, 2]] as const).map(([x, z, scale, tint], index) => (
