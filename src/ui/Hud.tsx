@@ -24,19 +24,21 @@ export function Hud() {
   const collectedCount = Object.values(inventory).reduce((total, count) => total + count, 0);
   const draftParts = countDraftParts(draft.loadout);
   const latestSnowPerson = snowPeople.at(-1);
-  const latestSegment = latestSnowPerson ? VILLAGE_SEGMENTS[latestSnowPerson.personality.segmentId] : null;
-  const latestSegmentRevealed = latestSnowPerson
-    ? revealedSegments.some((segment) => segment.id === latestSnowPerson.personality.segmentId)
+  const heading = latestSnowPerson?.personality.segmentId ?? null;
+  const latestSegment = heading ? VILLAGE_SEGMENTS[heading] : null;
+  const latestSegmentRevealed = heading
+    ? revealedSegments.some((segment) => segment.id === heading)
     : false;
+  const walkingSomewhereNew = Boolean(latestSegment) && !latestSegmentRevealed;
   const hasDraftProgress = draft.snowLayers > 0 || draftParts > 0;
 
   let goalTitle = "Shape your first snow friend";
   let goalCopy = "Walk over a treasure to pick it up, then visit the snow circle.";
   let progress = ((draft.snowLayers + draftParts) / (SNOW_LAYERS_REQUIRED + 5)) * 100;
 
-  if (latestSnowPerson && !latestSegmentRevealed) {
-    goalTitle = `Follow ${latestSnowPerson.name} to the edge`;
-    goalCopy = `${latestSegment?.name ?? "A new place"} will appear when your friend reaches their destination.`;
+  if (latestSnowPerson && walkingSomewhereNew) {
+    goalTitle = `Follow ${latestSnowPerson.name} down the new path`;
+    goalCopy = `They are opening the way to ${latestSegment?.name}. Stay behind them — the path is only there once they have walked it.`;
     progress = 82;
   } else if (hasDraftProgress && draft.snowLayers < SNOW_LAYERS_REQUIRED) {
     goalTitle = "Keep shaping the snow";
@@ -49,6 +51,11 @@ export function Hud() {
   } else if (latestSegmentRevealed && latestSegment) {
     goalTitle = `Explore ${latestSegment.name}`;
     goalCopy = "A new piece of the village has risen from the snow, with fresh treasures to find.";
+    progress = 100;
+  } else if (latestSnowPerson && !heading) {
+    // Everywhere reachable is already open, so the next friend has no journey.
+    goalTitle = "Build another friend for the village";
+    goalCopy = `${latestSnowPerson.name} has settled by the square. Bring back treasures from the new places to open the last of the map.`;
     progress = 100;
   }
 

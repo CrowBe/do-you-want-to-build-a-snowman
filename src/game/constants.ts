@@ -70,6 +70,9 @@ export const MATERIAL_SPAWN_COUNTS = {
   buttons: 2,
   winterFlowers: 2,
   silverButtons: 2,
+  driftwood: 2,
+  cocoaMug: 2,
+  starLantern: 2,
 } as const;
 
 export const BUILD_SITE_POSITION = [-5.4, 0, -0.8] as const;

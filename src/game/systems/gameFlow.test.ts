@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MATERIAL_SPAWN_COUNTS, SNOW_LAYERS_REQUIRED } from "../constants";
+import { MATERIAL_SPAWN_COUNTS, SNOW_LAYERS_REQUIRED, WORLD_HALF_SIZE } from "../constants";
 import type { SnowPersonLoadout } from "../types";
 import { useGameStore } from "../state/gameStore";
 import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
 import { derivePersonality } from "../../snowpeople/building/construction";
+import { SEGMENT_IDS } from "../../world/village/segmentDefinitions";
 
 const woodlandLoadout: SnowPersonLoadout = {
   nose: "pineCone",
@@ -108,6 +109,49 @@ describe("incremental snow-person construction", () => {
     });
 
     expect(useGameStore.getState().completeSnowPerson().personality.segmentId).toBe("frostfair-market");
+  });
+
+  it("sends two friends built back to back to two different places", () => {
+    useGameStore.setState({
+      inventory: { ...woodlandInventory, ...marketInventory, branch: 2, broom: 2 },
+      snowDraft: { snowLayers: SNOW_LAYERS_REQUIRED, loadout: woodlandLoadout },
+    });
+    const first = useGameStore.getState().completeSnowPerson();
+
+    useGameStore.setState({
+      snowDraft: { snowLayers: SNOW_LAYERS_REQUIRED, loadout: marketLoadout },
+    });
+    const second = useGameStore.getState().completeSnowPerson();
+
+    // The first friend has not arrived yet, so nothing is revealed — the second
+    // still has to pick somewhere else to go.
+    expect(useGameStore.getState().revealedSegments).toHaveLength(0);
+    expect(second.personality.segmentId).not.toBe(first.personality.segmentId);
+  });
+
+  it("keeps a friend in the village when every reachable place is already open", () => {
+    useGameStore.setState({
+      inventory: woodlandInventory,
+      snowDraft: { snowLayers: SNOW_LAYERS_REQUIRED, loadout: woodlandLoadout },
+      revealedSegments: SEGMENT_IDS.map((id) => ({
+        id,
+        revealedAt: Date.now(),
+        revealedBySnowPersonId: "snowperson-previous",
+      })),
+    });
+
+    const snowPerson = useGameStore.getState().completeSnowPerson();
+    expect(snowPerson.personality.segmentId).toBeNull();
+    // They still walk somewhere — just to a spot inside the village.
+    const [x, , z] = snowPerson.personality.destination;
+    expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(WORLD_HALF_SIZE);
+    expect(useGameStore.getState().toast).toContain("village square");
+  });
+
+  it("will not raise a place before the one it is reached through", () => {
+    expect(useGameStore.getState().revealVillageSegment("starfall-overlook", "snowperson-1")).toBe(false);
+    useGameStore.getState().revealVillageSegment("woodland-glade", "snowperson-1");
+    expect(useGameStore.getState().revealVillageSegment("starfall-overlook", "snowperson-2")).toBe(true);
   });
 
   it("rejects a finished draft that the inventory cannot supply", () => {

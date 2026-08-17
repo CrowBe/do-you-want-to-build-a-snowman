@@ -24,14 +24,17 @@ export type MaterialModel =
   | "pineCone"
   | "littleStick"
   | "branch"
+  | "driftwood"
   | "broom"
   | "woodenSpoon"
   | "woolHat"
   | "bucket"
   | "saucepan"
+  | "cocoaMug"
   | "scarf"
   | "buttons"
   | "bells"
+  | "starLantern"
   | "winterFlowers";
 
 export interface MaterialDefinition {
@@ -48,9 +51,22 @@ export interface MaterialDefinition {
   requiresSegment?: VillageSegmentId;
 }
 
-export type VillageSegmentId = "woodland-glade" | "frostfair-market";
+export type VillageSegmentId =
+  | "woodland-glade"
+  | "frostfair-market"
+  | "mistlight-harbour"
+  | "emberlight-hollow"
+  | "starfall-overlook";
 
-export type SpawnZoneId = "garden" | "trees" | "houses" | "woodlandGlade" | "frostfairMarket";
+export type SpawnZoneId =
+  | "garden"
+  | "trees"
+  | "houses"
+  | "woodlandGlade"
+  | "frostfairMarket"
+  | "mistlightHarbour"
+  | "emberlightHollow"
+  | "starfallOverlook";
 
 /**
  * What a treasure is resting on. Snow gets a scuffed dimple pressed around the
@@ -82,8 +98,18 @@ export interface SnowPersonPersonality {
   enthusiasm: number;
   walkSpeed: number;
   bounce: number;
+  /**
+   * Walked in order from the build circle. The friend treads the whole line, so
+   * the trail that opens behind them is the route the child can follow.
+   */
+  route: readonly Vec3[];
+  /** The last point of the route, kept separate because so much reads only it. */
   destination: Vec3;
-  segmentId: VillageSegmentId;
+  /**
+   * `null` when every place this friend could open is already open — they stay
+   * in the village square rather than walking to somewhere that already exists.
+   */
+  segmentId: VillageSegmentId | null;
   capabilities: string[];
 }
 

@@ -628,7 +628,8 @@ kbd { padding: 4px 7px; color: var(--ink); background: #fff; border: 0; border-b
 .reveal-copy h2 { font-size: clamp(55px, 16vw, 92px); line-height: .9; }
 .reveal-copy > strong { margin-top: 10px; color: #fff1ba; font-size: 14px; text-transform: uppercase; }
 .reveal-copy > span { max-width: 320px; margin-top: 8px; font-size: 13px; font-weight: 800; line-height: 1.4; }
-.reveal-copy em { margin-top: 16px; padding: 7px 13px; color: #275542; background: #dff1cf; border-radius: 99px; font-size: 11px; font-style: normal; font-weight: 900; text-shadow: none; }
+.reveal-copy em { margin-top: 16px; padding: 7px 13px; color: #21384a; background: var(--reveal-glow, #dff1cf); border-radius: 99px; font-size: 11px; font-style: normal; font-weight: 900; text-shadow: none; }
+.reveal-promise { max-width: 300px; margin-top: 9px; font-size: 12px; font-weight: 700; line-height: 1.45; opacity: .92; }
 .reveal-copy button { margin-top: 23px; padding: 11px 18px; color: var(--ink); background: white; border: 0; border-radius: 13px; box-shadow: 0 5px 0 #cbdfe5; font-size: 11px; font-weight: 900; cursor: pointer; }
 
 @keyframes fade-in { from { opacity: 0; } }

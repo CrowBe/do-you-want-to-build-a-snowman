@@ -23,6 +23,8 @@ const REST_POSES: Record<MaterialModel, RestPose> = {
   pineCone: { rotation: [0.28, 0, 0.15], lift: 0.19, nest: 0.2 },
   littleStick: { rotation: [0.12, 0, Math.PI / 2 + 0.06], lift: 0.045, nest: 0.19 },
   branch: { rotation: [0.1, 0, Math.PI / 2 - 0.14], lift: 0.06, nest: 0.26 },
+  // Washed up and left lying, half-turned by the last water that moved it.
+  driftwood: { rotation: [0.06, 0.4, Math.PI / 2 + 0.1], lift: 0.055, nest: 0.24 },
   // Laid down, bristles fanned out.
   broom: { rotation: [0, 0, Math.PI / 2], lift: 0.05, nest: 0.32 },
   woodenSpoon: { rotation: [0.08, 0, Math.PI / 2 + 0.1], lift: 0.05, nest: 0.24 },
@@ -30,6 +32,8 @@ const REST_POSES: Record<MaterialModel, RestPose> = {
   woolHat: { rotation: [0.09, 0, -0.07], lift: 0.02, nest: 0.3 },
   bucket: { rotation: [0.06, 0, 0.05], lift: 0.17, nest: 0.34 },
   saucepan: { rotation: [0.05, 0, -0.06], lift: 0.11, nest: 0.32 },
+  // Set down the right way up, because you would not put this one down badly.
+  cocoaMug: { rotation: [0, 0.5, 0], lift: 0.24, nest: 0.26 },
   // Dropped in a coil, loop settled almost flat. The loop and its tails sit at
   // right angles to each other, so only one of them can lie down: the loop wins,
   // and the tails bunch away under the snow the way dropped fabric does.
@@ -37,6 +41,8 @@ const REST_POSES: Record<MaterialModel, RestPose> = {
   // Face-up in a little row, sitting on the snow rather than sunk into it.
   buttons: { rotation: [-Math.PI / 2, 0.3, 0], lift: 0.055, nest: 0.19 },
   bells: { rotation: [-Math.PI / 2, 0.2, 0], lift: 0.09, nest: 0.26 },
+  // Landed on one point and stayed there, tilted, still glowing.
+  starLantern: { rotation: [0.34, 0.3, 0.22], lift: 0.24, nest: 0.28 },
   // Not dropped at all: growing, with the stems buried.
   winterFlowers: { rotation: [0.05, 0, 0.04], lift: 0.3, nest: 0 },
 };

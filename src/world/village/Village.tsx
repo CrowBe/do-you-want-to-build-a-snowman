@@ -4,16 +4,12 @@ import { useGameStore } from "../../game/state/gameStore";
 import { BuildArea } from "./BuildArea";
 import { House } from "./House";
 import { PineTree } from "./PineTree";
+import { SegmentTrails, useOpeningSegments } from "./SegmentTrail";
 import { VillageExpansions } from "./VillageExpansions";
 import { VillageGround } from "./VillageGround";
+import { villageWallColliders } from "./boundaries";
+import { HOUSES, LANTERNS, TREES } from "./villageLayout";
 import { Barrel, Fence, LogPile } from "./VillageProps";
-
-const TREES = [
-  [-11.4, 0, -5.5, 0.95], [-10.6, 0, -1.8, 1.08], [-11.8, 0, 2.1, 0.83],
-  [-10.7, 0, 6.3, 1.14], [11.2, 0, -5.9, 0.92], [10.7, 0, -1.3, 1.08],
-  [11.6, 0, 3.1, 0.86], [10.5, 0, 6.4, 1.13], [-5.3, 0, 10.8, 1.02],
-  [-2.4, 0, 12.3, 0.9], [2.5, 0, 11.4, 1.12], [5.6, 0, 12.1, 0.88],
-] as const;
 
 function Garden() {
   return (
@@ -75,16 +71,17 @@ function VillageDetails() {
           <mesh position={[0, 0.55, 0]} scale={[0.98, 0.11, 0.3]} castShadow><sphereGeometry args={[0.8, 14, 8]} /><meshStandardMaterial color="#edf3f9" roughness={1} /></mesh>
         </group>
       ))}
-      <VillageLantern position={[-2.8, 0, -0.6]} rotation={0.4} />
-      <VillageLantern position={[3.8, 0, -0.5]} rotation={2.75} />
-      <VillageLantern position={[-2.1, 0, 4.1]} rotation={-0.3} />
+      {LANTERNS.map(([x, z, rotation]) => (
+        <VillageLantern key={`${x}-${z}`} position={[x, 0, z]} rotation={rotation} />
+      ))}
 
-      {/* Timber dressing beside each cottage. Runs are kept clear of the paths
-          and the build circle so they never block a route. */}
+      {/* Timber dressing beside each cottage. Runs are kept clear of the paths,
+          the build circle and the lanes out to each new place, so they never
+          block a route. */}
       <Fence position={[-4.5, 0, -5.4]} rotation={Math.PI / 2} length={3.4} posts={5} />
       <Fence position={[4.7, 0, -5.6]} rotation={Math.PI / 2} length={3.4} posts={5} />
-      <Fence position={[-9.9, 0, 1.1]} length={3.2} posts={4} />
-      <Fence position={[9.9, 0, 1.2]} length={3.2} posts={4} />
+      <Fence position={[-5.9, 0, 7.8]} length={3.4} posts={5} />
+      <Fence position={[5.9, 0, 7.8]} length={3.4} posts={5} />
       <Fence position={[-7.3, 0, 8.5]} length={3.6} posts={5} />
       <Fence position={[7.4, 0, 8.6]} length={3.6} posts={5} />
 
@@ -97,35 +94,22 @@ function VillageDetails() {
   );
 }
 
+/**
+ * Every wall in the world, derived from the wall/gate table rather than written
+ * out per segment. A doorway opens the moment a friend *sets off* for the place
+ * beyond it, so the child can follow them out along the opening path.
+ */
 function VillageBounds() {
-  const woodlandRevealed = useGameStore((state) => state.revealedSegments.some((segment) => segment.id === "woodland-glade"));
-  const marketRevealed = useGameStore((state) => state.revealedSegments.some((segment) => segment.id === "frostfair-market"));
+  const revealed = useGameStore((state) => state.revealedSegments);
+  const opening = useOpeningSegments();
+  const walls = villageWallColliders(revealed.map((segment) => segment.id), opening);
 
   return (
     <RigidBody type="fixed" colliders={false}>
       <CuboidCollider args={[WORLD_HALF_SIZE, 0.5, WORLD_HALF_SIZE]} position={[0, -0.48, 0]} friction={0.8} />
-      <CuboidCollider args={[WORLD_HALF_SIZE, 1.5, 0.3]} position={[0, 1.2, -WORLD_HALF_SIZE]} />
-      <CuboidCollider args={[0.3, 1.5, WORLD_HALF_SIZE]} position={[-WORLD_HALF_SIZE, 1.2, 0]} />
-
-      {woodlandRevealed ? (
-        <>
-          <CuboidCollider args={[4, 1.5, 0.3]} position={[-10, 1.2, WORLD_HALF_SIZE]} />
-          <CuboidCollider args={[4, 1.5, 0.3]} position={[10, 1.2, WORLD_HALF_SIZE]} />
-          <CuboidCollider args={[6, 1.5, 0.3]} position={[0, 1.2, 21]} />
-          <CuboidCollider args={[0.3, 1.5, 3.5]} position={[-6, 1.2, 17.5]} />
-          <CuboidCollider args={[0.3, 1.5, 3.5]} position={[6, 1.2, 17.5]} />
-        </>
-      ) : <CuboidCollider args={[WORLD_HALF_SIZE, 1.5, 0.3]} position={[0, 1.2, WORLD_HALF_SIZE]} />}
-
-      {marketRevealed ? (
-        <>
-          <CuboidCollider args={[0.3, 1.5, 7.5]} position={[WORLD_HALF_SIZE, 1.2, -6.5]} />
-          <CuboidCollider args={[0.3, 1.5, 1.5]} position={[WORLD_HALF_SIZE, 1.2, 12.5]} />
-          <CuboidCollider args={[0.3, 1.5, 6]} position={[21, 1.2, 5]} />
-          <CuboidCollider args={[3.5, 1.5, 0.3]} position={[17.5, 1.2, -1]} />
-          <CuboidCollider args={[3.5, 1.5, 0.3]} position={[17.5, 1.2, 11]} />
-        </>
-      ) : <CuboidCollider args={[0.3, 1.5, WORLD_HALF_SIZE]} position={[WORLD_HALF_SIZE, 1.2, 0]} />}
+      {walls.map((wall) => (
+        <CuboidCollider key={wall.id} args={wall.args} position={wall.position} />
+      ))}
     </RigidBody>
   );
 }
@@ -135,13 +119,11 @@ export function Village() {
     <group>
       <VillageBounds />
       <VillageGround />
-      <House position={[-7.2, 0, -5.5]} wallColor="#e9c987" roofColor="#ca4459" doorColor="#39745e" variant={0} />
-      <House position={[7.4, 0, -5.7]} wallColor="#b9d9e4" roofColor="#3f80b3" doorColor="#ca5c55" variant={1} />
-      <House position={[-7.5, 0, 4.7]} rotation={Math.PI} wallColor="#e8b8ac" roofColor="#775082" doorColor="#39745e" variant={2} />
-      <House position={[7.5, 0, 4.8]} rotation={Math.PI} wallColor="#c9d59a" roofColor="#ca6747" doorColor="#4b7191" variant={3} />
+      {HOUSES.map((house) => <House key={`${house.position[0]}-${house.position[2]}`} {...house} />)}
       {TREES.map(([x, y, z, scale]) => <PineTree key={`${x}-${z}`} position={[x, y, z]} scale={scale} />)}
       <BuildArea />
       <VillageDetails />
+      <SegmentTrails />
       <VillageExpansions />
     </group>
   );

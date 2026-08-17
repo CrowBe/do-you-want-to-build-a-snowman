@@ -330,6 +330,110 @@ function WinterFlowers({ color, accent }: { color: string; accent: string }) {
   );
 }
 
+/** Bleached, sea-worn wood: smooth where a branch is knobbly, and grey-blue. */
+function Driftwood({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh rotation={[0, 0, 0.12]} castShadow>
+        <capsuleGeometry args={[0.055, 0.62, 5, 10]} />
+        <meshStandardMaterial color={color} roughness={0.72} />
+      </mesh>
+      <mesh position={[0.06, 0.34, 0]} rotation={[0, 0, -0.5]} castShadow>
+        <capsuleGeometry args={[0.042, 0.3, 4, 8]} />
+        <meshStandardMaterial color={color} roughness={0.7} />
+      </mesh>
+      <mesh position={[-0.08, -0.3, 0.02]} rotation={[0, 0, 0.62]} castShadow>
+        <capsuleGeometry args={[0.038, 0.24, 4, 8]} />
+        <meshStandardMaterial color="#c9c3b6" roughness={0.68} />
+      </mesh>
+      {/* Grain worn into hollows, and a barnacle that came along for the ride. */}
+      {[-0.18, 0.04, 0.22].map((y, index) => (
+        <mesh key={y} position={[0.045, y, 0]} rotation={[0, 0, 0.4 + index * 0.2]} scale={[1, 0.5, 0.6]}>
+          <torusGeometry args={[0.052, 0.008, 4, 10]} />
+          <meshStandardMaterial color="#9d968a" roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh position={[-0.055, 0.12, 0.04]} scale={[1, 0.62, 1]} castShadow>
+        <coneGeometry args={[0.045, 0.06, 7]} />
+        <meshStandardMaterial color={accent} roughness={0.85} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A fat mug of cocoa, marshmallow and all, that somehow never goes cold. */
+function CocoaMug({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.32, 0.28, 0.46, 18]} />
+        <meshStandardMaterial color={color} roughness={0.62} />
+      </mesh>
+      <mesh position={[0, 0.23, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.31, 0.028, 8, 22]} />
+        <meshStandardMaterial color="#fdf6ec" roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.29, 20]} />
+        <meshStandardMaterial color={accent} roughness={0.45} />
+      </mesh>
+      {/* Marshmallows bobbing on the top. */}
+      {[[-0.1, 0.06], [0.09, -0.04], [0.02, 0.13]].map(([x, z], index) => (
+        <mesh key={index} position={[x, 0.22, z]} rotation={[0, index * 0.6, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.07, 0.07, 10]} />
+          <meshStandardMaterial color="#fffaf2" roughness={0.85} />
+        </mesh>
+      ))}
+      <mesh position={[0.38, 0.02, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <torusGeometry args={[0.14, 0.035, 7, 16, Math.PI * 1.2]} />
+        <meshStandardMaterial color={color} roughness={0.62} />
+      </mesh>
+      {/* A painted band, because everything in the hollow is somebody's. */}
+      <mesh position={[0, -0.08, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.3, 0.022, 6, 20]} />
+        <meshStandardMaterial color="#c4694a" roughness={0.7} />
+      </mesh>
+    </group>
+  );
+}
+
+/** A paper star lantern, still faintly lit from wherever it fell. */
+function StarLantern({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      {[0, 1].map((index) => (
+        <mesh key={index} rotation={[0, 0, index * Math.PI / 2]} castShadow>
+          <octahedronGeometry args={[0.3, 0]} />
+          <meshStandardMaterial
+            color={color}
+            emissive={color}
+            emissiveIntensity={1.5}
+            roughness={0.42}
+            flatShading
+            transparent
+            opacity={0.94}
+          />
+        </mesh>
+      ))}
+      <mesh scale={0.42}>
+        <sphereGeometry args={[0.3, 10, 8]} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2.4} roughness={0.3} />
+      </mesh>
+      {/* Hanging loop and a wisp of ribbon. */}
+      <mesh position={[0, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[0.05, 0.012, 5, 12]} />
+        <meshStandardMaterial color="#cbbb97" roughness={0.9} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.06, -0.36, 0]} rotation={[0, 0, side * 0.28]} castShadow>
+          <boxGeometry args={[0.035, 0.24, 0.012]} />
+          <meshStandardMaterial color={accent} roughness={0.92} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function MaterialShape({ model, color, accent, context = "pickup", side = "right" }: MaterialShapeProps) {
   const direction = side === "left" ? -1 : 1;
   const armRotation: Vec3 = [0, 0, direction * -1.14];
@@ -339,13 +443,16 @@ export function MaterialShape({ model, color, accent, context = "pickup", side =
   if (model === "pineCone") return <PineCone color={color} accent={accent} nose={context === "nose"} />;
   if (model === "littleStick") return <group rotation={context === "nose" ? [Math.PI / 2, 0, 0] : [0, 0, 0]} scale={context === "nose" ? 0.52 : 0.78}><BranchShape color={color} accent={accent} small /></group>;
   if (model === "branch") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0]} scale={context === "arm" ? 1.02 : 0.78}><BranchShape color={color} accent={accent} /></group>;
+  if (model === "driftwood") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0]} scale={context === "arm" ? 1.06 : 0.82}><Driftwood color={color} accent={accent} /></group>;
   if (model === "broom") return <group rotation={context === "arm" ? [...armRotation] : resting ? [0, 0, 0] : [0, 0, -0.35]} scale={context === "arm" ? 0.94 : 0.72}><group rotation={[0, 0, context === "arm" ? Math.PI : 0]}><Broom color={color} accent={accent} /></group></group>;
   if (model === "woodenSpoon") return <group rotation={context === "arm" ? [...armRotation] : resting ? [0, 0, 0] : [0, 0, 0.5]} scale={context === "arm" ? 0.96 : 0.72}><WoodenSpoon color={color} accent={accent} /></group>;
   if (model === "woolHat") return <group scale={context === "headwear" ? 1.03 : 0.68}><WoolHat color={color} accent={accent} /></group>;
   if (model === "bucket") return <group scale={context === "headwear" ? 0.94 : 0.62}><Bucket color={color} accent={accent} /></group>;
   if (model === "saucepan") return <group scale={context === "headwear" ? 0.9 : 0.61}><Saucepan color={color} accent={accent} /></group>;
+  if (model === "cocoaMug") return <group scale={context === "headwear" ? 1.02 : 0.7} rotation={context === "headwear" ? [0, 0, Math.PI] : [0, 0, 0]}><CocoaMug color={color} accent={accent} /></group>;
   if (model === "scarf") return <group scale={context === "accessory" ? 0.9 : 0.7}><Scarf color={color} accent={accent} /></group>;
   if (model === "buttons") return <group scale={context === "accessory" ? 0.92 : 0.72}><Buttons color={color} accent={accent} /></group>;
   if (model === "bells") return <group scale={context === "accessory" ? 0.95 : 0.72}><Bells color={color} accent={accent} /></group>;
+  if (model === "starLantern") return <group scale={context === "accessory" ? 0.86 : 0.7}><StarLantern color={color} accent={accent} /></group>;
   return <group scale={context === "accessory" ? 0.92 : 0.7}><WinterFlowers color={color} accent={accent} /></group>;
 }
