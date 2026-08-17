@@ -73,10 +73,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   setPlayerPosition: (position) => set({ playerPosition: position }),
   setInteractionTarget: (target) => {
     const current = get().interactionTarget;
-    const unchanged =
-      current?.kind === target?.kind &&
-      (current?.kind !== "material" || (target?.kind === "material" && current.instanceId === target.instanceId)) &&
-      current?.label === target?.label;
+    const unchanged = current?.kind === target?.kind && current?.label === target?.label;
     if (!unchanged) set({ interactionTarget: target });
   },
   collectMaterial: (instanceId) => {

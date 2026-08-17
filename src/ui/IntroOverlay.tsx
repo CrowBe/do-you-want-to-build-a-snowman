@@ -10,7 +10,7 @@ export function IntroOverlay({ onStart }: { onStart: () => void }) {
           <span><b>1</b> Explore</span><i>→</i><span><b>2</b> Collect</span><i>→</i><span><b>3</b> Create</span>
         </div>
         <button className="primary-button intro-start" onClick={onStart}>Pull on your mittens <span>→</span></button>
-        <small>WASD to move &nbsp;·&nbsp; Drag or swipe to look around &nbsp;·&nbsp; E to interact</small>
+        <small>Walk over a treasure to pick it up &nbsp;·&nbsp; Tap one to go and fetch it</small>
       </div>
     </div>
   );

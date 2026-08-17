@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { SNOW_LAYERS_REQUIRED } from "../game/constants";
 import { useGameStore } from "../game/state/gameStore";
 import { countDraftParts } from "../snowpeople/building/construction";
-import { MATERIAL_DEFINITIONS, getMaterial } from "../snowpeople/materials/materialDefinitions";
+import { MATERIAL_DEFINITIONS } from "../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
 
 export function Hud() {
@@ -31,7 +31,7 @@ export function Hud() {
   const hasDraftProgress = draft.snowLayers > 0 || draftParts > 0;
 
   let goalTitle = "Shape your first snow friend";
-  let goalCopy = "Visit the snow circle and tap to build each snowy layer.";
+  let goalCopy = "Walk over a treasure to pick it up, then visit the snow circle.";
   let progress = ((draft.snowLayers + draftParts) / (SNOW_LAYERS_REQUIRED + 5)) * 100;
 
   if (latestSnowPerson && !latestSegmentRevealed) {
@@ -80,15 +80,15 @@ export function Hud() {
       </aside>
 
       {target ? (
-        <div className={`interaction-prompt ${target.kind === "material" ? "pickup" : ""}`}>
-          <span>{target.kind === "material" ? getMaterial(useGameStore.getState().worldMaterials.find((item) => item.instanceId === target.instanceId)?.definitionId ?? "carrot").icon : "✦"}</span>
+        <div className="interaction-prompt">
+          <span>✦</span>
           <div><strong>{target.label}</strong><small>Press E or tap the action button</small></div>
           <kbd>E</kbd>
         </div>
       ) : null}
 
-      {!target ? <div className="camera-hint"><span>↻</span> Swipe to look around</div> : null}
-      <div className="desktop-controls"><span><kbd>WASD</kbd> move</span><span><kbd>DRAG</kbd> view</span><span><kbd>SCROLL</kbd> zoom</span><span><kbd>SPACE</kbd> jump</span><span><kbd>E</kbd> interact</span></div>
+      {!target ? <div className="camera-hint"><span>✦</span> Tap a treasure to fetch it</div> : null}
+      <div className="desktop-controls"><span><kbd>WASD</kbd> move</span><span><kbd>DRAG</kbd> view</span><span><kbd>SCROLL</kbd> zoom</span><span><kbd>SPACE</kbd> jump</span><span><kbd>CLICK</kbd> treasure</span><span><kbd>E</kbd> build</span></div>
       {toast ? <div className="toast"><span>✦</span>{toast}</div> : null}
     </div>
   );

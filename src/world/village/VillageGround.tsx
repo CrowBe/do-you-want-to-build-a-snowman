@@ -17,6 +17,27 @@ function noise(seed: number) {
   return (Math.sin(seed * 127.1) * 43758.5453) % 1;
 }
 
+const GROUND_PLANE_Y = -0.02;
+
+/**
+ * Displacement of the floor plane, in the plane's own coordinates. The plane is
+ * laid down by a -90° turn about X, so its local `y` runs along world `-z`.
+ */
+function groundLift(x: number, planeY: number) {
+  // Keep the rim flat so it meets the surrounding snowfield cleanly.
+  const edge = Math.min(1, (WORLD_HALF_SIZE - Math.max(Math.abs(x), Math.abs(planeY))) / 3);
+  const lift = Math.sin(x * 0.42) * Math.cos(planeY * 0.37) * 0.09 + Math.sin(x * 0.93 + planeY * 0.71) * 0.035;
+  return lift * Math.max(0, edge);
+}
+
+/**
+ * Height of the play-area floor at a world position, so anything placed on the
+ * snow rests on the real surface instead of hovering over the dips.
+ */
+export function villageGroundHeight(x: number, z: number) {
+  return GROUND_PLANE_Y + groundLift(x, -z);
+}
+
 /**
  * Flagstones sit low and partly buried so they read as a path pressed into the
  * snow rather than pebbles scattered on top of it.
@@ -81,47 +102,52 @@ function PathStones({ stones }: { stones: GroundInstance[] }) {
 /**
  * Drifts do the heavy lifting for silhouette: a boundary bank around the play
  * area, plus scattered inner mounds that break up the flat plane.
+ *
+ * Exported because they are the one piece of scenery big enough to swallow a
+ * treasure whole, so `restSpots` is checked against them.
  */
+export function createSnowDrifts() {
+  const items: GroundInstance[] = [];
+
+  // Perimeter bank, doubled up and offset so the ridge line is uneven.
+  for (let index = 0; index < 74; index += 1) {
+    const angle = (index / 74) * Math.PI * 2 + noise(index * 1.9) * 0.12;
+    const radius = 9.9 + (index % 9) * 0.72 + noise(index * 5.1) * 0.9;
+    items.push({
+      position: [Math.cos(angle) * radius, -0.22, Math.sin(angle) * radius],
+      rotation: angle + Math.PI / 2 + noise(index * 2.3) * 0.4,
+      scale: [
+        1.1 + (index % 6) * 0.32,
+        0.46 + (index % 5) * 0.13,
+        0.6 + (index % 4) * 0.24,
+      ],
+    });
+  }
+
+  // Inner mounds, kept clear of the plaza and the main crossroads.
+  for (let index = 0; index < 38; index += 1) {
+    const angle = noise(index * 7.3) * Math.PI * 2 + index * 0.83;
+    const radius = 3.6 + Math.abs(noise(index * 3.1)) * 6.2;
+    const x = Math.cos(angle) * radius;
+    const z = Math.sin(angle) * radius;
+    const onPath = Math.abs(x) < 1.5 || Math.abs(z + 2.2) < 1.4 || Math.hypot(x, z - 1) < 4;
+    if (onPath) continue;
+    items.push({
+      position: [x, -0.26, z],
+      rotation: angle * 1.7,
+      scale: [
+        0.44 + Math.abs(noise(index * 4.7)) * 0.9,
+        0.34 + Math.abs(noise(index * 2.9)) * 0.28,
+        0.32 + Math.abs(noise(index * 6.1)) * 0.58,
+      ],
+    });
+  }
+  return items;
+}
+
 function SnowDrifts() {
   const mesh = useRef<InstancedMesh>(null);
-  const drifts = useMemo(() => {
-    const items: GroundInstance[] = [];
-
-    // Perimeter bank, doubled up and offset so the ridge line is uneven.
-    for (let index = 0; index < 74; index += 1) {
-      const angle = (index / 74) * Math.PI * 2 + noise(index * 1.9) * 0.12;
-      const radius = 9.9 + (index % 9) * 0.72 + noise(index * 5.1) * 0.9;
-      items.push({
-        position: [Math.cos(angle) * radius, -0.22, Math.sin(angle) * radius],
-        rotation: angle + Math.PI / 2 + noise(index * 2.3) * 0.4,
-        scale: [
-          1.1 + (index % 6) * 0.32,
-          0.46 + (index % 5) * 0.13,
-          0.6 + (index % 4) * 0.24,
-        ],
-      });
-    }
-
-    // Inner mounds, kept clear of the plaza and the main crossroads.
-    for (let index = 0; index < 38; index += 1) {
-      const angle = noise(index * 7.3) * Math.PI * 2 + index * 0.83;
-      const radius = 3.6 + Math.abs(noise(index * 3.1)) * 6.2;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      const onPath = Math.abs(x) < 1.5 || Math.abs(z + 2.2) < 1.4 || Math.hypot(x, z - 1) < 4;
-      if (onPath) continue;
-      items.push({
-        position: [x, -0.26, z],
-        rotation: angle * 1.7,
-        scale: [
-          0.44 + Math.abs(noise(index * 4.7)) * 0.9,
-          0.34 + Math.abs(noise(index * 2.9)) * 0.28,
-          0.32 + Math.abs(noise(index * 6.1)) * 0.58,
-        ],
-      });
-    }
-    return items;
-  }, []);
+  const drifts = useMemo(createSnowDrifts, []);
 
   useLayoutEffect(() => {
     if (!mesh.current) return;
@@ -235,21 +261,14 @@ function DetailGround() {
     if (!geometry) return;
     const position = geometry.attributes.position;
     for (let index = 0; index < position.count; index += 1) {
-      const x = position.getX(index);
-      const y = position.getY(index);
-      // Keep the rim flat so it meets the surrounding snowfield cleanly.
-      const edge = Math.min(1, (WORLD_HALF_SIZE - Math.max(Math.abs(x), Math.abs(y))) / 3);
-      const lift =
-        Math.sin(x * 0.42) * Math.cos(y * 0.37) * 0.09 +
-        Math.sin(x * 0.93 + y * 0.71) * 0.035;
-      position.setZ(index, lift * Math.max(0, edge));
+      position.setZ(index, groundLift(position.getX(index), position.getY(index)));
     }
     position.needsUpdate = true;
     geometry.computeVertexNormals();
   }, []);
 
   return (
-    <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <mesh position={[0, GROUND_PLANE_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <planeGeometry ref={geometryRef} args={[WORLD_HALF_SIZE * 2, WORLD_HALF_SIZE * 2, 96, 96]} />
       <meshStandardMaterial map={texture} color="#eef4f9" roughness={0.92} metalness={0} />
     </mesh>

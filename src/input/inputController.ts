@@ -25,6 +25,14 @@ class InputController {
     this.touchMove = move;
   }
 
+  /**
+   * A thumb on the joystick cannot also be dragging the camera, which is what
+   * lets `FollowCamera` take the orbit over while touch steering is happening.
+   */
+  isTouchSteering() {
+    return this.touchMove.x !== 0 || this.touchMove.y !== 0;
+  }
+
   getMove(): MoveInput {
     const keyboardX = Number(this.keys.has("KeyD") || this.keys.has("ArrowRight")) - Number(this.keys.has("KeyA") || this.keys.has("ArrowLeft"));
     const keyboardY = Number(this.keys.has("KeyW") || this.keys.has("ArrowUp")) - Number(this.keys.has("KeyS") || this.keys.has("ArrowDown"));

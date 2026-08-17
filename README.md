@@ -9,6 +9,8 @@ npm install
 npm run dev
 ```
 
-Desktop controls: **WASD / arrow keys** to move, **drag** to orbit the camera, **scroll** to zoom, **Space** to jump, and **E / Enter** to interact. Touch devices get a joystick plus jump and interaction buttons; swipe the village to move the camera.
+Treasures gather themselves: walk within arm's reach and the thing lifts out of the snow into your hands. Anything you can see, you can also **tap or click** — the child walks over and picks it up. The action button is only ever for the build circle.
+
+Desktop controls: **WASD / arrow keys** to move, **drag** to orbit the camera, **scroll** to zoom, **Space** to jump, **click** a treasure to fetch it, and **E / Enter** to build. On touch, the left of the screen is a joystick that appears under your thumb wherever you put it, **swipe** the village to look around, **pinch** to zoom, and the camera falls in behind you while you walk so one thumb is enough.
 
 Run `npm run build` for a production build and `npm run lint` for static checks. See [ARCHITECTURE.md](ARCHITECTURE.md) for the project boundaries and extension points.
