@@ -1,109 +1,213 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BackSide, Object3D, type Group, type InstancedMesh } from "three";
+import { AdditiveBlending, BackSide, Color, Object3D, type Group, type InstancedMesh } from "three";
+import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
 
 const flakeDummy = new Object3D();
+const treeDummy = new Object3D();
 
-function DistantLandscape() {
-  const mountains = useMemo(
-    () => Array.from({ length: 15 }, (_, index) => {
-      const angle = (index / 15) * Math.PI * 2;
-      const distance = 31 + (index % 3) * 2.4;
-      return {
-        position: [Math.sin(angle) * distance, -1.5, Math.cos(angle) * distance] as [number, number, number],
-        height: 8 + (index % 5) * 1.3,
-        radius: 4.2 + (index % 4) * 0.8,
-        rotation: angle * 0.37,
-      };
-    }),
+function hash(seed: number) {
+  return Math.abs((Math.sin(seed * 91.7) * 43758.5453) % 1);
+}
+
+/** Gradient dome. Unfogged and drawn behind everything else. */
+function SkyDome() {
+  const texture = useMemo(() => getSkyGradientTexture(), []);
+  return (
+    <mesh renderOrder={-1}>
+      <sphereGeometry args={[74, 32, 20]} />
+      <meshBasicMaterial map={texture} side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/**
+ * Three rings of ridges at increasing distance. Each ring is flatter, paler and
+ * more fog-bound than the one in front, which is what reads as depth — the old
+ * single ring of tall cones sat too close and cut hard silhouettes into the sky.
+ */
+function DistantRidges() {
+  const rings = useMemo(
+    () => [
+      { count: 22, distance: 40, height: 5.4, radius: 7.6, color: "#9dbdd0", snow: "#dceaf2", spread: 3.2 },
+      { count: 20, distance: 52, height: 7.8, radius: 9.4, color: "#adc8d8", snow: "#e6f0f6", spread: 4.4 },
+      { count: 16, distance: 63, height: 10.6, radius: 12, color: "#bcd3e0", snow: "#eef5f9", spread: 5.5 },
+    ],
     [],
   );
 
   return (
     <group>
-      <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[72, 24, 16]} />
-        <meshBasicMaterial color="#a9dbee" side={BackSide} fog={false} />
-      </mesh>
-      {mountains.map((mountain, index) => (
-        <group key={index} position={mountain.position} rotation={[0, mountain.rotation, 0]}>
-          <mesh position={[0, mountain.height * 0.46, 0]} scale={[1, 0.82, 0.72]}>
-            <coneGeometry args={[mountain.radius, mountain.height, 5]} />
-            <meshStandardMaterial color={index % 2 ? "#82a9bb" : "#769cad"} roughness={1} />
-          </mesh>
-          <mesh position={[0, mountain.height * 0.79, 0]} scale={[1.02, 0.38, 0.74]}>
-            <coneGeometry args={[mountain.radius * 0.7, mountain.height * 0.58, 5]} />
-            <meshStandardMaterial color="#dcecf2" roughness={1} />
-          </mesh>
-        </group>
-      ))}
-      {[
-        [-18, 13, 22, 2.6],
-        [17, 15, 26, 3.2],
-        [2, 17, 34, 2.2],
-      ].map(([x, y, z, scale], index) => (
-        <group key={index} position={[x, y, z]} scale={scale}>
-          {[-0.8, 0, 0.85].map((offset, puff) => (
-            <mesh key={puff} position={[offset, Math.abs(offset) * -0.12, 0]} scale={[1.25, 0.52, 0.66]}>
-              <sphereGeometry args={[0.75, 10, 7]} />
-              <meshBasicMaterial color="#eaf5f8" transparent opacity={0.52} depthWrite={false} fog={false} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      {rings.map((ring, ringIndex) =>
+        Array.from({ length: ring.count }, (_, index) => {
+          const seed = ringIndex * 100 + index;
+          const angle = (index / ring.count) * Math.PI * 2 + hash(seed) * 0.18;
+          const distance = ring.distance + (hash(seed * 3.1) - 0.5) * ring.spread * 2;
+          const height = ring.height * (0.72 + hash(seed * 5.7) * 0.62);
+          const radius = ring.radius * (0.78 + hash(seed * 2.3) * 0.5);
+          return (
+            <group
+              key={`${ringIndex}-${index}`}
+              position={[Math.sin(angle) * distance, -2.2, Math.cos(angle) * distance]}
+              rotation={[0, angle * 0.6 + hash(seed * 7.9), 0]}
+            >
+              <mesh position={[0, height * 0.45, 0]} scale={[1, 0.9, 0.6]}>
+                <coneGeometry args={[radius, height, 7]} />
+                <meshStandardMaterial color={ring.color} roughness={1} flatShading />
+              </mesh>
+              <mesh position={[0, height * 0.76, 0]} scale={[1.01, 0.42, 0.61]}>
+                <coneGeometry args={[radius * 0.66, height * 0.62, 7]} />
+                <meshStandardMaterial color={ring.snow} roughness={1} flatShading />
+              </mesh>
+            </group>
+          );
+        }),
+      )}
     </group>
+  );
+}
+
+/**
+ * Dense pine border framing the play area, as in both reference frames. Two
+ * instanced meshes (foliage and snow cap) keep 150+ trees to a handful of draw
+ * calls.
+ */
+function DistantTreeline() {
+  const foliage = useRef<InstancedMesh>(null);
+  const skirts = useRef<InstancedMesh>(null);
+  const caps = useRef<InstancedMesh>(null);
+  const trees = useMemo(() => {
+    const items: { position: [number, number, number]; scale: number; rotation: number; tint: Color }[] = [];
+    const tints = ["#2c6152", "#255547", "#33705d", "#20493e", "#3a7a64"].map((color) => new Color(color));
+    for (let index = 0; index < 168; index += 1) {
+      const angle = (index / 168) * Math.PI * 2 + hash(index * 1.7) * 0.22;
+      const band = index % 3;
+      const distance = 17.6 + band * 3.4 + hash(index * 4.1) * 4.4;
+      items.push({
+        position: [Math.sin(angle) * distance, 0, Math.cos(angle) * distance],
+        scale: 1.15 + hash(index * 2.9) * 1.2,
+        rotation: hash(index * 6.3) * Math.PI * 2,
+        tint: tints[index % tints.length],
+      });
+    }
+    return items;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!foliage.current || !skirts.current || !caps.current) return;
+    trees.forEach((tree, index) => {
+      // Upper tier.
+      treeDummy.position.set(tree.position[0], tree.scale * 1.28, tree.position[2]);
+      treeDummy.rotation.set(0, tree.rotation, 0);
+      treeDummy.scale.set(tree.scale * 0.54, tree.scale * 1.5, tree.scale * 0.54);
+      treeDummy.updateMatrix();
+      foliage.current?.setMatrixAt(index, treeDummy.matrix);
+      foliage.current?.setColorAt(index, tree.tint);
+
+      // Wider lower tier: the step between the two is what gives the ring a
+      // pine silhouette instead of a row of plain cones.
+      treeDummy.position.set(tree.position[0], tree.scale * 0.62, tree.position[2]);
+      treeDummy.rotation.set(0, tree.rotation + 0.5, 0);
+      treeDummy.scale.set(tree.scale * 0.78, tree.scale * 1.3, tree.scale * 0.78);
+      treeDummy.updateMatrix();
+      skirts.current?.setMatrixAt(index, treeDummy.matrix);
+      skirts.current?.setColorAt(index, tree.tint);
+
+      treeDummy.position.set(tree.position[0], tree.scale * 1.66, tree.position[2]);
+      treeDummy.rotation.set(0, tree.rotation, 0);
+      treeDummy.scale.set(tree.scale * 0.28, tree.scale * 0.78, tree.scale * 0.28);
+      treeDummy.updateMatrix();
+      caps.current?.setMatrixAt(index, treeDummy.matrix);
+    });
+    [foliage.current, skirts.current, caps.current].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    });
+  }, [trees]);
+
+  return (
+    <group>
+      {/* Deliberately not shadow casters: the border ring sits outside the sun's
+          shadow frustum, and widening it for them would blur the village. */}
+      <instancedMesh ref={skirts} args={[undefined, undefined, trees.length]} receiveShadow>
+        <coneGeometry args={[1, 1, 8]} />
+        <meshStandardMaterial color="#d9e2e8" roughness={1} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={foliage} args={[undefined, undefined, trees.length]} receiveShadow>
+        <coneGeometry args={[1, 1, 7]} />
+        <meshStandardMaterial color="#eef4f9" roughness={1} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={caps} args={[undefined, undefined, trees.length]}>
+        <coneGeometry args={[1, 1, 7]} />
+        <meshStandardMaterial color="#e5ecf3" roughness={1} flatShading />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/**
+ * Falling snow, as soft additive sprites rather than lit solids so the flakes
+ * glint instead of reading as grey specks against the bright snow.
+ */
+function Snowfall() {
+  const near = useRef<InstancedMesh>(null);
+  const texture = useMemo(() => getFlakeTexture(), []);
+  const flakes = useMemo(
+    () => Array.from({ length: 220 }, (_, index) => ({
+      x: hash(index * 1.3) * 38 - 19,
+      y: hash(index * 2.7) * 13,
+      z: hash(index * 3.9) * 38 - 19,
+      size: 0.028 + hash(index * 5.1) * 0.055,
+      speed: 0.32 + hash(index * 4.3) * 0.5,
+      drift: 0.18 + hash(index * 6.7) * 0.4,
+      phase: hash(index * 8.1) * Math.PI * 2,
+    })),
+    [],
+  );
+
+  useFrame(({ clock, camera }) => {
+    if (!near.current) return;
+    const time = clock.elapsedTime;
+    flakes.forEach((flake, index) => {
+      flakeDummy.position.set(
+        flake.x + Math.sin(time * flake.drift + flake.phase) * 0.5,
+        0.4 + ((flake.y - time * flake.speed) % 13 + 13) % 13,
+        flake.z + Math.cos(time * 0.21 + flake.phase) * 0.32,
+      );
+      // Billboard so the round sprite never shears into an ellipse.
+      flakeDummy.quaternion.copy(camera.quaternion);
+      flakeDummy.scale.setScalar(flake.size);
+      flakeDummy.updateMatrix();
+      near.current?.setMatrixAt(index, flakeDummy.matrix);
+    });
+    near.current.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={near} args={[undefined, undefined, flakes.length]} frustumCulled={false} renderOrder={10}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        opacity={0.85}
+        depthWrite={false}
+        blending={AdditiveBlending}
+        fog={false}
+        toneMapped={false}
+      />
+    </instancedMesh>
   );
 }
 
 export function Atmosphere() {
   const group = useRef<Group>(null);
-  const snow = useRef<InstancedMesh>(null);
-  const flakes = useMemo(
-    () => Array.from({ length: 110 }, (_, index) => ({
-      x: ((index * 47) % 34) - 17,
-      y: 1.2 + ((index * 31) % 110) / 10,
-      z: ((index * 67) % 34) - 17,
-      size: 0.018 + (index % 5) * 0.009,
-      speed: 0.1 + (index % 7) * 0.025,
-      drift: 0.16 + (index % 4) * 0.07,
-    })),
-    [],
-  );
-
-  useLayoutEffect(() => {
-    if (!snow.current) return;
-    flakes.forEach((flake, index) => {
-      flakeDummy.position.set(flake.x, flake.y, flake.z);
-      flakeDummy.scale.setScalar(flake.size);
-      flakeDummy.updateMatrix();
-      snow.current?.setMatrixAt(index, flakeDummy.matrix);
-    });
-    snow.current.instanceMatrix.needsUpdate = true;
-  }, [flakes]);
-
-  useFrame(({ clock }) => {
-    if (!group.current || !snow.current) return;
-    flakes.forEach((flake, index) => {
-      flakeDummy.position.set(
-        flake.x + Math.sin(clock.elapsedTime * flake.drift + index) * 0.32,
-        0.8 + ((flake.y - clock.elapsedTime * flake.speed + 28) % 11),
-        flake.z + Math.cos(clock.elapsedTime * 0.17 + index * 0.7) * 0.12,
-      );
-      flakeDummy.rotation.set(clock.elapsedTime * 0.2 + index, index * 0.5, 0);
-      flakeDummy.scale.setScalar(flake.size);
-      flakeDummy.updateMatrix();
-      snow.current?.setMatrixAt(index, flakeDummy.matrix);
-    });
-    snow.current.instanceMatrix.needsUpdate = true;
-  });
 
   return (
     <group ref={group}>
-      <DistantLandscape />
-      <instancedMesh ref={snow} args={[undefined, undefined, flakes.length]} frustumCulled={false}>
-        <icosahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.86} depthWrite={false} />
-      </instancedMesh>
+      <SkyDome />
+      <DistantRidges />
+      <DistantTreeline />
+      <Snowfall />
     </group>
   );
 }
