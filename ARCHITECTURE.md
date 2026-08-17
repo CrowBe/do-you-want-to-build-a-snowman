@@ -83,4 +83,6 @@ Three decisions exist because a phone has one thumb and no hover:
 
 The player controller and model are intentionally separate: `src/player/Player.tsx` owns physics, interaction, and animation timing, while `src/player/ChildModel.tsx` owns the child’s layered geometry and named articulation points.
 
+Where the frame budget currently goes — and why opening a new place stalls — is measured in [docs/performance.md](docs/performance.md). The short version: materials are never shared, so the scene-wide shader recompile that three.js performs whenever the number of lights changes is what a reveal actually costs.
+
 `src/rendering/GameCanvas.tsx` creates Three.js's asynchronous `WebGPURenderer` through React Three Fiber. The renderer uses WebGPU when available and its WebGL 2 backend otherwise. R3F is used as the scene composition layer; mutable frame work stays in small adapters such as `Player`, `FollowCamera`, and `SnowPersonActor`.
