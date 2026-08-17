@@ -1,0 +1,118 @@
+import type { RestSurface, SpawnZoneId } from "../../game/types";
+import { villageGroundHeight } from "../village/VillageGround";
+
+/**
+ * Hand-authored places a treasure can be left.
+ *
+ * The previous spawner scattered items inside loose rectangles, which put them
+ * through cottage walls and floating over the snow. A rest spot instead names a
+ * real surface somebody could have set the thing down on — a doorstep, a fence
+ * rail, the lip of the well — so an item in an unexpected corner still reads as
+ * left behind rather than dropped in by a spawner.
+ */
+export interface RestSpot {
+  x: number;
+  z: number;
+  /**
+   * Height of the resting surface. Omitted for spots on the village snow, where
+   * the undulating floor supplies it.
+   */
+  y?: number;
+  /** Which way the item faces, so it leans into whatever it rests against. */
+  rotation: number;
+  surface: RestSurface;
+}
+
+const snow = (x: number, z: number, rotation: number): RestSpot => ({ x, z, rotation, surface: "snow" });
+const on = (x: number, y: number, z: number, rotation: number): RestSpot => ({ x, y, z, rotation, surface: "prop" });
+
+/**
+ * Spots are grouped by the zone their materials are declared with, and there are
+ * comfortably more spots than items in every zone so no two runs look alike.
+ */
+export const REST_SPOTS: Record<SpawnZoneId, readonly RestSpot[]> = {
+  // The kitchen garden east of the plaza: raised beds, the packed path around
+  // them, and the trodden snow just outside the rail.
+  garden: [
+    on(5.6, 0.22, -2.5, 0.4),
+    on(7.12, 0.22, -1.2, -1.1),
+    on(6.28, 0.22, -0.85, 2.2),
+    on(8.62, 0.15, -2.9, 0.9),
+    on(4.95, 0.15, -0.7, -0.4),
+    snow(9.4, -2.2, 1.7),
+    snow(5.05, -3.85, -0.8),
+  ],
+
+  // Tree roots along the pine lines, plus the two woodpiles — firewood is where
+  // sticks and cones end up.
+  trees: [
+    snow(-10.55, -4.85, 0.6),
+    snow(-9.85, -1.55, -0.9),
+    snow(-11.0, 2.75, 1.4),
+    snow(-9.68, 6.3, -0.35),
+    snow(10.4, -5.35, 2.1),
+    snow(9.74, -1.16, -1.6),
+    snow(10.85, 3.7, 0.75),
+    snow(9.75, 6.05, 2.6),
+    snow(-4.65, 10.05, -0.5),
+    snow(-3.08, 10.86, 1.2),
+    snow(3.15, 10.7, -1.15),
+    snow(5.0, 11.4, 0.3),
+    on(-9.2, 0.75, -4.1, 0.18),
+    on(9.3, 0.75, 3.4, -1.42),
+  ],
+
+  // Around the four cottages: doorsteps, benches, barrel lids, fence rails and
+  // the well kerb, with a couple of spots near the child's start so the very
+  // first treasure is never far away.
+  houses: [
+    // Doorsteps. Each sits a clear step out from its cottage wall, so even the
+    // widest treasure stands beside the porch instead of clipping into it.
+    snow(-6.5, -3.5, 0.25),
+    snow(-7.9, -3.55, -0.3),
+    snow(8.05, -3.7, 0.4),
+    snow(6.75, -3.65, -0.5),
+    snow(-7.1, 2.75, 3.0),
+    snow(-8.15, 2.65, -2.7),
+    snow(8.15, 2.8, 2.85),
+    snow(6.85, 2.75, -2.95),
+    on(-4.05, 0.58, -5.7, 0.35),
+    on(4.15, 0.58, -5.7, -0.4),
+    on(-5.35, 0.72, -3.9, 0.4),
+    on(9.15, 0.72, -4.4, 1.1),
+    on(-4.5, 0.72, -6.2, Math.PI / 2),
+    on(4.7, 0.72, -4.6, Math.PI / 2),
+    snow(-9.1, 1.45, 0.2),
+    snow(9.35, 1.5, -0.2),
+    on(3.29, 1.0, 1.79, -0.6),
+    on(2.17, 1.0, 2.69, 2.4),
+    // Near the child's start, but comfortably outside the gather radius so the
+    // first treasure is spotted and walked to rather than collected on frame one.
+    snow(-1.9, -5.1, 0.8),
+    snow(2.6, -3.9, -0.6),
+  ],
+
+  // The glade platform sits a shade above the village floor, so its snow spots
+  // carry their own height.
+  woodlandGlade: [
+    on(-3.7, 0.02, 17.05, 0.1),
+    on(-2.0, 0.02, 19.4, -0.7),
+    on(2.1, 0.02, 20.05, 3.0),
+    on(4.0, 0.02, 16.7, 1.4),
+    on(-4.9, 0.02, 17.9, -1.2),
+    on(0.9, 0.02, 14.6, 0.5),
+  ],
+
+  // Market stall counters and the swept path between them.
+  frostfairMarket: [
+    on(15.75, 1.03, 1.2, 0.3),
+    on(19.35, 1.03, 5.0, -0.4),
+    on(16.75, 1.03, 8.7, 1.2),
+    on(17.6, 0.02, 3.1, 0.8),
+    on(19.6, 0.02, 7.4, -1.5),
+    on(15.4, 0.02, 5.9, 2.1),
+  ],
+};
+
+/** Resolves a spot to the world point the item rests on. */
+export const restSpotHeight = (spot: RestSpot) => spot.y ?? villageGroundHeight(spot.x, spot.z);

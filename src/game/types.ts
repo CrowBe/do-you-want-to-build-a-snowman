@@ -52,11 +52,19 @@ export type VillageSegmentId = "woodland-glade" | "frostfair-market";
 
 export type SpawnZoneId = "garden" | "trees" | "houses" | "woodlandGlade" | "frostfairMarket";
 
+/**
+ * What a treasure is resting on. Snow gets a scuffed dimple pressed around the
+ * item; a prop (a rail, a counter, a barrel lid) is already a surface.
+ */
+export type RestSurface = "snow" | "prop";
+
 export interface WorldMaterial {
   instanceId: string;
   definitionId: string;
+  /** The resting surface the item sits on, not the item's own origin. */
   position: Vec3;
   rotation: number;
+  surface: RestSurface;
 }
 
 export type Inventory = Record<string, number>;
@@ -94,8 +102,11 @@ export interface VillageSegmentState {
   revealedBySnowPersonId: string;
 }
 
+/**
+ * Only the build site needs a deliberate action. Treasures gather themselves, so
+ * they never occupy the single action button.
+ */
 export type InteractionTarget =
-  | { kind: "material"; instanceId: string; label: string }
   | { kind: "buildSite"; label: string }
   | null;
 

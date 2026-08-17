@@ -4,7 +4,11 @@ interface MaterialShapeProps {
   model: MaterialModel;
   color: string;
   accent: string;
-  context?: "pickup" | "nose" | "arm" | "headwear" | "accessory";
+  /**
+   * `"rest"` is `"pickup"` with every decorative tilt removed, so `restPoses`
+   * can lay the model down against a known-neutral orientation.
+   */
+  context?: "pickup" | "rest" | "nose" | "arm" | "headwear" | "accessory";
   side?: "left" | "right";
 }
 
@@ -329,13 +333,14 @@ function WinterFlowers({ color, accent }: { color: string; accent: string }) {
 export function MaterialShape({ model, color, accent, context = "pickup", side = "right" }: MaterialShapeProps) {
   const direction = side === "left" ? -1 : 1;
   const armRotation: Vec3 = [0, 0, direction * -1.14];
+  const resting = context === "rest";
 
   if (model === "carrot") return <Carrot color={color} accent={accent} nose={context === "nose"} />;
   if (model === "pineCone") return <PineCone color={color} accent={accent} nose={context === "nose"} />;
   if (model === "littleStick") return <group rotation={context === "nose" ? [Math.PI / 2, 0, 0] : [0, 0, 0]} scale={context === "nose" ? 0.52 : 0.78}><BranchShape color={color} accent={accent} small /></group>;
   if (model === "branch") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0]} scale={context === "arm" ? 1.02 : 0.78}><BranchShape color={color} accent={accent} /></group>;
-  if (model === "broom") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, -0.35]} scale={context === "arm" ? 0.94 : 0.72}><group rotation={[0, 0, context === "arm" ? Math.PI : 0]}><Broom color={color} accent={accent} /></group></group>;
-  if (model === "woodenSpoon") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0.5]} scale={context === "arm" ? 0.96 : 0.72}><WoodenSpoon color={color} accent={accent} /></group>;
+  if (model === "broom") return <group rotation={context === "arm" ? [...armRotation] : resting ? [0, 0, 0] : [0, 0, -0.35]} scale={context === "arm" ? 0.94 : 0.72}><group rotation={[0, 0, context === "arm" ? Math.PI : 0]}><Broom color={color} accent={accent} /></group></group>;
+  if (model === "woodenSpoon") return <group rotation={context === "arm" ? [...armRotation] : resting ? [0, 0, 0] : [0, 0, 0.5]} scale={context === "arm" ? 0.96 : 0.72}><WoodenSpoon color={color} accent={accent} /></group>;
   if (model === "woolHat") return <group scale={context === "headwear" ? 1.03 : 0.68}><WoolHat color={color} accent={accent} /></group>;
   if (model === "bucket") return <group scale={context === "headwear" ? 0.94 : 0.62}><Bucket color={color} accent={accent} /></group>;
   if (model === "saucepan") return <group scale={context === "headwear" ? 0.9 : 0.61}><Saucepan color={color} accent={accent} /></group>;

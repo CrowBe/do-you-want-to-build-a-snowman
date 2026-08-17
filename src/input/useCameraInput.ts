@@ -1,42 +1,79 @@
 import { useEffect } from "react";
+import { CAMERA_PINCH_SENSITIVITY } from "../game/constants";
 import { inputController } from "./inputController";
 
+/**
+ * Camera gestures on the canvas: drag or swipe to orbit, wheel or pinch to zoom.
+ *
+ * Touches that land on the joystick or a HUD button never reach here, because
+ * those are DOM overlays and this only accepts events whose target is the canvas.
+ */
 export function useCameraInput() {
   useEffect(() => {
-    let activePointerId: number | null = null;
-    let lastX = 0;
-    let lastY = 0;
+    const active = new Map<number, { x: number; y: number }>();
+    let orbitPointerId: number | null = null;
     let activeCanvas: HTMLCanvasElement | null = null;
+    let pinchDistance: number | null = null;
 
-    const finishOrbit = (pointerId?: number) => {
-      if (pointerId !== undefined && activePointerId !== pointerId) return;
+    const pinchSpan = () => {
+      const [first, second] = [...active.values()];
+      return Math.hypot(first.x - second.x, first.y - second.y);
+    };
+
+    const endOrbit = () => {
+      orbitPointerId = null;
       if (activeCanvas) activeCanvas.style.cursor = "grab";
-      activePointerId = null;
       activeCanvas = null;
+    };
+
+    const releasePointer = (pointerId: number) => {
+      active.delete(pointerId);
+      if (active.size < 2) pinchDistance = null;
+      if (orbitPointerId === pointerId) endOrbit();
+      // Whichever finger is left carries on orbiting from where it is now.
+      if (orbitPointerId === null && active.size === 1) orbitPointerId = [...active.keys()][0];
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (!(event.target instanceof HTMLCanvasElement)) return;
       if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
-      activePointerId = event.pointerId;
-      lastX = event.clientX;
-      lastY = event.clientY;
+      active.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+      if (active.size >= 2) {
+        // A second finger turns the gesture into a pinch; orbiting would fight it.
+        endOrbit();
+        pinchDistance = active.size === 2 ? pinchSpan() : null;
+        return;
+      }
+
+      orbitPointerId = event.pointerId;
       activeCanvas = event.target;
       activeCanvas.style.cursor = "grabbing";
       activeCanvas.setPointerCapture?.(event.pointerId);
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (activePointerId !== event.pointerId) return;
-      const deltaX = event.clientX - lastX;
-      const deltaY = event.clientY - lastY;
-      lastX = event.clientX;
-      lastY = event.clientY;
+      const previous = active.get(event.pointerId);
+      if (!previous) return;
+      const deltaX = event.clientX - previous.x;
+      const deltaY = event.clientY - previous.y;
+      previous.x = event.clientX;
+      previous.y = event.clientY;
+
+      if (active.size === 2) {
+        const span = pinchSpan();
+        if (pinchDistance !== null) inputController.addCameraZoom((pinchDistance - span) * CAMERA_PINCH_SENSITIVITY);
+        pinchDistance = span;
+        event.preventDefault();
+        return;
+      }
+
+      if (orbitPointerId !== event.pointerId) return;
       inputController.addCameraOrbit(deltaX, deltaY);
       event.preventDefault();
     };
 
-    const onPointerUp = (event: PointerEvent) => finishOrbit(event.pointerId);
+    const onPointerUp = (event: PointerEvent) => releasePointer(event.pointerId);
     const onWheel = (event: WheelEvent) => {
       if (!(event.target instanceof HTMLCanvasElement)) return;
       inputController.addCameraZoom(event.deltaY);
