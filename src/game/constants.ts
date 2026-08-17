@@ -61,6 +61,14 @@ export const CAMERA_AUTO_ALIGN_RATE = 1.7;
 
 export const WORLD_HALF_SIZE = 14;
 
+/**
+ * How many point lights exist, ever. The count is fixed because three.js keys
+ * shader programs on it: mounting one more light recompiles every material in
+ * the scene, which is what used to make opening a new place stall for seconds.
+ * Lamps claim from the pool instead — see `src/rendering/lightPool.ts`.
+ */
+export const POINT_LIGHT_BUDGET = 12;
+
 export const MATERIAL_SPAWN_COUNTS = {
   carrot: 2,
   pineCone: 2,

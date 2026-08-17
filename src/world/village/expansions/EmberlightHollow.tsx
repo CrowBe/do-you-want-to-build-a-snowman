@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
+import { PooledLight } from "../../../rendering/PointLightPool";
 import { getSmokeTexture } from "../../../rendering/proceduralTextures";
 import {
   Bunting,
@@ -99,7 +100,7 @@ function BakeOven() {
           </mesh>
         </group>
         <Glow position={[0, 0, 0.24]} color="#ff9a4d" scale={2.6} opacity={0.6} />
-        <pointLight position={[0, 0.1, 0.5]} color="#ff9a4d" intensity={6} distance={9.5} decay={2} />
+        <PooledLight position={[0, 0.1, 0.5]} color="#ff9a4d" intensity={6} distance={9.5} />
       </group>
       {/* Chimney and its smoke. */}
       <mesh position={[0, 2.1, -0.6]} castShadow>
@@ -185,7 +186,7 @@ function CocoaPot() {
         );
       })}
       <Glow position={[0, 0.12, 0]} color="#ff8a3d" scale={1.5} opacity={0.45} />
-      <pointLight position={[0, 0.3, 0]} color="#ff9a4d" intensity={2.4} distance={5} decay={2} />
+      <PooledLight position={[0, 0.3, 0]} color="#ff9a4d" intensity={2.4} distance={5} />
       <group ref={steam}>
         {[0, 1, 2, 3].map((index) => (
           <sprite key={index}>

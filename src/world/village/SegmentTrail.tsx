@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { Color, MathUtils, Object3D, type Group, type InstancedMesh, type PointLight } from "three";
+import { Color, MathUtils, Object3D, type Group, type InstancedMesh } from "three";
 import { BUILD_SITE_POSITION } from "../../game/constants";
 import type { Vec3, VillageSegmentId } from "../../game/types";
 import { useGameStore } from "../../game/state/gameStore";
+import { usePooledLight } from "../../rendering/PointLightPool";
 import { Glow, LanternPost } from "./segmentKit";
 import { VILLAGE_SEGMENTS, type VillageSegmentDefinition } from "./segmentDefinitions";
 import { TRAIL_HALF_WIDTH, routeLength, sampleTrail, trailSteps } from "./trailPath";
@@ -106,7 +107,7 @@ function TrailLantern({
   frontier: () => number;
 }) {
   const group = useRef<Group>(null);
-  const lamp = useRef<PointLight>(null);
+  const lamp = usePooledLight({ color, intensity: 0, distance: 5.4 });
 
   useFrame(() => {
     if (!group.current) return;
@@ -114,14 +115,17 @@ function TrailLantern({
     const eased = easeOut(lit);
     group.current.scale.setScalar(Math.max(0.001, eased));
     group.current.visible = lit > 0;
-    // The lamp flares as it catches, then settles to a steady glow.
-    if (lamp.current) lamp.current.intensity = eased * (2.2 + Math.sin(lit * Math.PI) * 3.4);
+    // The lamp flares as it catches, then settles to a steady glow. A dark lamp
+    // asks the pool for nothing, so the lights follow the frontier down the path.
+    if (lamp.claim.current) {
+      lamp.claim.current.intensity = eased * (2.2 + Math.sin(lit * Math.PI) * 3.4);
+    }
   });
 
   return (
     <group ref={group} position={position} scale={0.001} visible={false}>
       <LanternPost color={color} height={1.28} light={false} />
-      <pointLight ref={lamp} position={[0, 1.2, 0]} color={color} intensity={0} distance={5.4} decay={2} />
+      <object3D ref={lamp.anchor} position={[0, 1.2, 0]} />
     </group>
   );
 }
@@ -141,6 +145,7 @@ function TrailGate({
 }) {
   const group = useRef<Group>(null);
   const banner = useRef<Group>(null);
+  const lamp = usePooledLight({ color: segment.glow, intensity: 0, distance: 7 });
 
   useFrame(({ clock }) => {
     if (!group.current) return;
@@ -150,6 +155,8 @@ function TrailGate({
     group.current.scale.set(0.7 + eased * 0.3, Math.max(0.001, eased), 0.7 + eased * 0.3);
     group.current.position.y = (1 - eased) * -1.6;
     if (banner.current) banner.current.rotation.z = Math.sin(clock.elapsedTime * 1.3) * 0.06 * eased;
+    // The gate lamp comes up with the arch rather than lighting an empty gap.
+    if (lamp.claim.current) lamp.claim.current.intensity = eased * 3.4;
   });
 
   // Narrow enough to read as a doorway. A lintel stretched across the full
@@ -210,7 +217,7 @@ function TrailGate({
           <meshStandardMaterial color="#31576a" roughness={0.8} />
         </mesh>
         <Glow position={[0, span * 0.5 - 0.62, 0]} color={segment.glow} scale={2.2} opacity={0.6} />
-        <pointLight position={[0, span * 0.5 - 0.8, 0]} color={segment.glow} intensity={3.4} distance={7} decay={2} />
+        <object3D ref={lamp.anchor} position={[0, span * 0.5 - 0.8, 0]} />
       </group>
     </group>
   );
@@ -284,6 +291,10 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
   // An instanced mesh renders once with identity matrices before the first
   // frame callback, which would drop a pile of unit-sized plates on the world
   // origin for a frame. Collapse them before anything is drawn.
+  //
+  // Instance colours are written here too, once: they are picked from a fixed
+  // list per index and never change, so re-uploading them every frame — which
+  // is what the frame callback used to do — bought nothing at all.
   useLayoutEffect(() => {
     dummy.scale.setScalar(0);
     dummy.updateMatrix();
@@ -292,21 +303,40 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
       for (let index = 0; index < mesh.count; index += 1) mesh.setMatrixAt(index, dummy.matrix);
       mesh.instanceMatrix.needsUpdate = true;
     }
+    const plateMesh = plates.current;
+    const bankMesh = banks.current;
+    if (plateMesh) {
+      for (let index = 0; index < plateMesh.count; index += 1) {
+        plateMesh.setColorAt(index, plateColors[index % plateColors.length]);
+      }
+      if (plateMesh.instanceColor) plateMesh.instanceColor.needsUpdate = true;
+    }
+    if (bankMesh) {
+      for (let slot = 0; slot < bankMesh.count; slot += 1) {
+        bankMesh.setColorAt(slot, bankColors[slot % bankColors.length]);
+      }
+      if (bankMesh.instanceColor) bankMesh.instanceColor.needsUpdate = true;
+    }
   }, []);
 
   const frontier = () => (settled ? 1 : trail.frontierAt(trailRuntime.progress(segmentId)));
 
   useFrame(() => {
+    // A finished path never moves again, and every trail behind an already-open
+    // place is finished on its first frame. Leaving before any of the work below
+    // is what keeps five settled trails off the frame budget for the rest of
+    // the session.
+    if (finished.current) return;
+
     const plateMesh = plates.current;
     const bankMesh = banks.current;
     if (!plateMesh || !bankMesh) return;
 
     const at = frontier();
-    const walkable = trail.steps.filter((step) => at >= step.opensAt - 0.02).length;
+    let walkable = 0;
+    for (const step of trail.steps) if (at >= step.opensAt - 0.02) walkable += 1;
     if (walkable !== openSteps) setOpenSteps(walkable);
 
-    // Once the whole path is down, its transforms never change again.
-    if (finished.current) return;
     const head = at * trail.span;
 
     trail.samples.forEach((sample, index) => {
@@ -325,7 +355,6 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
       );
       dummy.updateMatrix();
       plateMesh.setMatrixAt(index, dummy.matrix);
-      plateMesh.setColorAt(index, plateColors[index % plateColors.length]);
 
       // Snow shouldered aside: low ridges lying *along* the path, not balls
       // rolled into it. Getting these axes the wrong way round turns a lane
@@ -343,14 +372,11 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
         dummy.updateMatrix();
         const slot = index * 2 + (side > 0 ? 1 : 0);
         bankMesh.setMatrixAt(slot, dummy.matrix);
-        bankMesh.setColorAt(slot, bankColors[slot % bankColors.length]);
       });
     });
 
     plateMesh.instanceMatrix.needsUpdate = true;
     bankMesh.instanceMatrix.needsUpdate = true;
-    if (plateMesh.instanceColor) plateMesh.instanceColor.needsUpdate = true;
-    if (bankMesh.instanceColor) bankMesh.instanceColor.needsUpdate = true;
     if (at >= 1) finished.current = true;
   });
 

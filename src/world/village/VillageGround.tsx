@@ -91,8 +91,10 @@ function PathStones({ stones }: { stones: GroundInstance[] }) {
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
   }, [stones]);
 
+  // Not a shadow caster: these are pressed flat into the snow, so the shadow
+  // pass spent 76 stones a frame on something a millimetre proud of it.
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, stones.length]} receiveShadow castShadow>
+    <instancedMesh ref={mesh} args={[undefined, undefined, stones.length]} receiveShadow>
       <dodecahedronGeometry args={[1, 0]} />
       <meshStandardMaterial color="#eef4f9" roughness={1} />
     </instancedMesh>
@@ -240,8 +242,9 @@ function SnowGrass() {
     mesh.current.instanceMatrix.needsUpdate = true;
   }, [blades]);
 
+  // 120 blades at 16mm across cast nothing the shadow map can resolve.
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, blades.length]} castShadow>
+    <instancedMesh ref={mesh} args={[undefined, undefined, blades.length]}>
       <coneGeometry args={[1, 2, 4]} />
       <meshStandardMaterial color="#b6a173" roughness={1} />
     </instancedMesh>

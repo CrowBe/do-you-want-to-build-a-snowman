@@ -93,35 +93,69 @@ The sun never moves; almost all of that work redraws an identical map.
 
 ---
 
-## The plan
+## What has landed
 
-### Phase 1 — stop the stall
+**The light pool (fix 1), and with it the stall.** No component mounts a light
+any more. [`src/rendering/lightPool.ts`](../src/rendering/lightPool.ts) holds a
+claim per lamp, oven, brazier and gate;
+[`PointLightPool`](../src/rendering/PointLightPool.tsx) keeps
+`POINT_LIGHT_BUDGET` real lights alive from the first frame to the last and
+hands them to the claims nearest the camera, fading rather than blinking as the
+child walks away. Claims grow from 4 to 38 as the world opens. The light count
+does not move.
 
-**1. Hold the light count constant.** This is the whole ballgame. Mount a fixed
-pool of point lights once, at startup, and have places claim from it instead of
-mounting their own. The count never changes, so no reveal ever triggers a
-scene-wide recompile.
+Measured the same way as above, at the same reduced pixel ratio:
 
-A `lightPool` module in the shape of the existing `trailRuntime`: places call
-`claim({ position, color, intensity, distance })` and the pool writes the N
-claims nearest the camera into its N real lights each frame, which caps
-per-fragment lighting cost as a bonus. A budget of 12–16 covers what is
-visible at once; 40 simultaneous point lights was never affordable on a phone
-anyway.
+| | Before | After |
+| --- | --- | --- |
+| Worst frame, first reveal | 5,687 ms | 2,075 ms |
+| Worst frame, fifth reveal | 20,622 ms | 2,164 ms |
+| Idle, village only | 209 ms | 242 ms |
+| Idle, all five open | 505 ms | 361 ms |
+| Lights in the scene, village → all five | 9 → 45 | 17 → 17 |
 
-*Cheaper interim version, if the pool is too invasive to land first:* mount
-every place's point lights at startup with `intensity={0}` and raise the
-intensity at reveal. Ugly, keeps 40 lights in the shader, but it costs an hour
-and removes the recompile entirely — worth doing on its own if Phase 1.2 is
-going to take a while.
+The escalation is gone. A reveal now costs the same whether it is the first or
+the fifth, and the fifth is 9.5× cheaper than it was. Steady state with the
+whole world open is 29% cheaper, because 12 pooled lights replace 40.
+
+The village alone got 16% *more* expensive, which is the honest cost of the
+trade: it only ever wanted 4 lights and now pays for 12 all the time. Budgets of
+8, 12 and 16 were measured — 8 and 12 came out within noise of each other, and
+12 leaves headroom for a busy square, so 12 it is. 16 was measurably worse and
+bought nothing.
+
+**Per-frame waste in the trail (fix 7).** Instance colours are written once in a
+layout effect instead of being re-uploaded every frame, and the frame callback
+leaves before doing any work once a path is finished — which is immediately, for
+every trail behind an already-open place.
+
+**Part of the shadow trim (fix 6).** Path stones, grass blades, bunting flags,
+crate slats and the snow caps that sit directly on the thing beneath them are
+out of the shadow pass: around 270 fewer things drawn into the shadow map every
+frame.
+
+**The census (fix 10).** `npm run perf:census` opens every place in a real
+browser and fails if the light count moves, if a place adds too many objects in
+one commit, or if materials or shadow casters drift past their ceilings.
+[`perfProbe.ts`](../src/rendering/perfProbe.ts) is its dev-only, read-only half.
+
+## What is still outstanding
+
+The reveal frame is now around 2 s in the software rasteriser, and what is left
+of it is first-time shader compilation for the 190–330 genuinely new materials
+each place brings, plus the React commit that mounts them. Fixes 2, 3 and 4 are
+what address that, and they are the next thing worth doing.
+
+### Phase 1 — the rest of the reveal frame
 
 **2. Share materials and geometries.** A module-level cache in `segmentKit.tsx`
 keyed on the handful of real surfaces — snow, packed snow, timber, dark timber,
 stone, ice, lamp glass — plus shared singletons for the repeated primitives.
-2,826 materials becomes a few dozen. This shrinks any remaining recompile by
-about two orders of magnitude, cuts per-frame GPU state changes, and makes the
-fifth reveal cost the same as the first. It pairs naturally with the kit's
-existing job of being the one place a shared improvement lands.
+2,826 materials becomes a few dozen. Most of the reveal frame that survives the
+light pool is first-time compilation of those materials, so this is the fix that
+takes the rest of it — and it cuts per-frame GPU state changes on every frame
+besides. It pairs naturally with the kit's existing job of being the one place a
+shared improvement lands.
 
 **3. Warm the pipelines during the walk.** The friend walks for several seconds
 before arriving — free lead time that is currently unused. Mount the expansion
@@ -143,22 +177,16 @@ the five. The little pines, crates, lantern posts, bunting flags and firewood
 are all the same story. One `InstancedMesh` per repeated prop per place, the way
 `DistantTreeline` and `SnowDrifts` already do it.
 
-**6. Fix the shadow pass.** Two parts. Drop `castShadow` from everything too
-small to read as a silhouette — mugs, coals, flags, bunting, path stones, grass
-blades, ember and steam sprites; that is most of the 1,896 casters. Then set
-`shadowMap.autoUpdate = false` and request a single update when something
-structural changes (a place rises, the draft gains a layer). The sun is fixed;
-the only genuinely moving casters are the child and the friends, which can take
-a cheap blob shadow instead of being a reason to redraw a 2048² map 60 times a
-second.
+**6. Finish the shadow pass.** The caster trim is part done and worth
+continuing: the treasures, the mugs and coals in the Hollow, the small stones and
+the child's own trim are still in the pass, and with instances counted properly
+there are 2,130 things drawn into the shadow map every frame.
 
-**7. Turn off per-frame work that is not animating anything.** In
-`SegmentTrail`, `setColorAt` is called for every plate and every bank on every
-frame although the colours never change once chosen — set them once in a layout
-effect. `trail.steps.filter(...)` allocates an array every frame for every
-trail, forever, including the settled ones, because it sits above the
-`finished.current` early return. And a settled trail does not need the frame
-loop at all: build it once in a layout effect.
+The other half — `shadowMap.autoUpdate = false`, with an explicit update when the
+world changes — is **blocked, not merely unstarted.** The sun is fixed, but the
+child moves constantly, so a static shadow map needs her (and the friends) taken
+out of the pass and given a cheap blob shadow first. That is a visual change
+someone should look at, not a switch to flip.
 
 **8. One driver for the rising animation.** Every `RisingPiece` registers its
 own `useFrame` — 30–40 per place, around 170 with everything open — and each
@@ -173,45 +201,44 @@ the CPU and re-uploaded every frame — on a device that cannot hold the frame
 rate. This is the safety net that keeps a weak device playable rather than an
 optimisation in itself.
 
-### Phase 3 — keep it fixed
+## Where each fix stands
 
-**10. Commit the probe.** The harness that produced this document is about a
-hundred lines. As a `perf:census` script it can assert the things that actually
-predict the stall and that hold regardless of hardware: unique material count
-under a ceiling, **light count identical before and after every reveal**, shadow
-casters under a ceiling, objects added per place under a ceiling. Frame times
-cannot be asserted in CI; these can.
-
-## Suggested order
-
-| # | Change | Effort | What it buys |
+| # | Change | Effort | State |
 | --- | --- | --- | --- |
-| 1 | Constant light count | M | Removes the stall's cause outright |
-| 2 | Shared materials/geometries | M | Makes reveal cost flat; helps every frame |
-| 3 | Compile during the walk | S | Moves first-draw off the reveal frame |
-| 4 | Tiered mounting | S | No single frame carries a whole place |
-| 6 | Shadow casters + `autoUpdate` | S | Largest steady-state win |
-| 7 | Trail per-frame waste | S | Cheap, contained |
+| 1 | Constant light count | M | **Done** — the stall no longer escalates |
+| 7 | Trail per-frame waste | S | **Done** |
+| 10 | Perf census | S | **Done** — `npm run perf:census` |
+| 6 | Shadow casters | S | **Part done**; `autoUpdate` half blocked on blob shadows |
+| 2 | Shared materials/geometries | M | Next: takes the rest of the reveal frame |
+| 3 | Compile during the walk | S | Next: needs the early-mount plumbing below |
+| 4 | Tiered mounting | S | Falls out of 3 nearly for free |
 | 5 | Instance the repeats | M | Fewer draws, less memory |
 | 8 | One rising driver | S | ~170 frame callbacks removed |
 | 9 | Adaptive quality | M | Floor under weak devices |
-| 10 | Perf census in CI | S | Stops the regression returning |
 
-Items 1 and 3 alone should account for nearly all of the reveal stall; 6 for
-most of the steady-state drift.
+Fixes 3 and 4 want the same piece of plumbing, which is worth naming before
+either is started: a place has to mount *before* it is revealed, while the friend
+is still walking, so its pipelines can be compiled and its objects committed
+across several frames. Mounting early is mostly free — `RisingPiece` reads
+`revealedAt`, and a place whose reveal has not happened yet already draws itself
+collapsed — but its **colliders must not** mount early, or the child can follow
+the friend out through the open gate and walk into invisible walls before the
+place has risen. Each expansion's `RigidBody` needs gating on a `pending` flag
+as part of that change.
 
 ## Risks worth naming
 
-- **The light pool changes how places look.** Capping simultaneous point lights
-  is a lighting-art decision, not just a technical one. The Hollow is built
-  around light coming from the oven mouth, and Starfall around lanterns. Budget
-  and falloff need checking against the reference frames in
-  `docs/art-direction/`.
+- **The light pool changed how places are lit, and that wants an art eye.** A
+  lamp beyond the twelfth-nearest claim keeps its emissive box and its halo
+  sprite but stops pooling light on the snow. In the village and along a trail
+  this reads correctly — the lamps near the child light the ground, the far ones
+  glow. Nobody has yet stood inside the Hollow, which is built around light
+  coming from the oven mouth, or on Starfall, which is built around lanterns, and
+  compared them against the reference frames in `docs/art-direction/`. If a place
+  turns out to want more than its share, the fix is the budget, never mounting a
+  light outside the pool.
 - **`compileAsync` on `WebGPURenderer`.** Needs verifying on both the WebGPU
-  path and the WebGL 2 fallback before Phase 1.3 is relied on.
-- **`shadowMap.autoUpdate = false`** will look wrong if any update trigger is
-  missed. It wants an explicit "the world changed" signal rather than being
-  sprinkled through components.
+  path and the WebGL 2 fallback before fix 3 is relied on.
 - **Re-measure on real hardware.** Everything above is diagnosed from ratios in
   a software rasteriser. The diagnosis is structural and will hold, but the
   *sizes* of the wins should be confirmed on a mid-range phone before deciding

@@ -11,11 +11,14 @@ import { Village } from "../world/village/Village";
 import { WorldMaterials } from "../world/materials/WorldMaterials";
 import { Atmosphere } from "./Atmosphere";
 import { FollowCamera } from "./FollowCamera";
+import { PointLightPool } from "./PointLightPool";
+import { installPerfProbe } from "./perfProbe";
 
 export function GameCanvas() {
   return (
     <Canvas
       className="game-canvas"
+      onCreated={({ scene, gl }) => installPerfProbe(scene, gl)}
       camera={{ position: [6, 7.4, -11], fov: 44, near: 0.1, far: 190 }}
       dpr={[1, 1.85]}
       shadows
@@ -63,6 +66,11 @@ export function GameCanvas() {
       <directionalLight position={[12, 8, 10]} intensity={0.24} color="#9ecdf5" />
       {/* Faint upward bounce standing in for light kicking off the snow. */}
       <directionalLight position={[2, -6, 4]} intensity={0.12} color="#dceefc" />
+
+      {/* Every lamp, oven and brazier in the world burns through this fixed set
+          of lights. Nothing else may mount one: the count has to stay still or
+          the whole scene's shaders recompile. */}
+      <PointLightPool />
 
       <Suspense fallback={null}>
         <Physics gravity={[0, -15, 0]} timeStep={1 / 60}>

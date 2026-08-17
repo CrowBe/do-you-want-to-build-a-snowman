@@ -4,6 +4,7 @@ import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { AdditiveBlending, type Group } from "three";
 import type { Vec3 } from "../../game/types";
+import { PooledLight } from "../../rendering/PointLightPool";
 import { getGlowTexture, getSmokeTexture } from "../../rendering/proceduralTextures";
 
 interface HouseProps {
@@ -168,7 +169,7 @@ function Lantern({ position }: { position: Vec3 }) {
         <meshStandardMaterial color="#ffd990" emissive="#ffad3b" emissiveIntensity={2.4} transparent opacity={0.9} roughness={0.22} />
       </mesh>
       <Glow position={[0, -0.14, 0.06]} scale={0.6} opacity={0.6} />
-      <pointLight position={[0, -0.3, 0.18]} color="#ffbd62" intensity={1.5} distance={4.2} decay={2} />
+      <PooledLight position={[0, -0.3, 0.18]} color="#ffbd62" intensity={1.5} distance={4.2} />
     </group>
   );
 }

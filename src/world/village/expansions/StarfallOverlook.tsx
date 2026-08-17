@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { AdditiveBlending, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import type { VillageSegmentState } from "../../../game/types";
+import { PooledLight } from "../../../rendering/PointLightPool";
 import {
   Brazier,
   Bunting,
@@ -155,7 +156,7 @@ function StarLampPost({ color = "#a8d8ff" }: { color?: string }) {
         ))}
       </group>
       <Glow position={[0, 2.42, 0]} color={color} scale={2} opacity={0.55} />
-      <pointLight position={[0, 2.42, 0]} color={color} intensity={2.8} distance={7} decay={2} />
+      <PooledLight position={[0, 2.42, 0]} color={color} intensity={2.8} distance={7} />
     </group>
   );
 }

@@ -1,0 +1,129 @@
+/**
+ * Performance census: opens every place in a real browser and checks the
+ * structural things that predict a stall.
+ *
+ * The one that matters is the light count. Three.js keys shader programs on it,
+ * so a scene that gains a light recompiles every material it owns — which, with
+ * no materials shared, once meant seconds of frozen frame per reveal. Every
+ * lamp claims from a fixed pool now, and this asserts that the pool stays
+ * fixed. Frame times are not asserted: they say more about the machine running
+ * them than about the game. Counts do not.
+ *
+ *   node scripts/perf-census.mjs            # against an already-running dev server
+ *   node scripts/perf-census.mjs --start    # start and stop one itself
+ *
+ * Needs `playwright` and a Chromium; set CHROMIUM_PATH if it is not on the
+ * default Playwright search path.
+ */
+
+import { spawn } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const SEGMENTS = [
+  "woodland-glade",
+  "frostfair-market",
+  "mistlight-harbour",
+  "emberlight-hollow",
+  "starfall-overlook",
+];
+
+/** Ceilings, not targets. Passing means nothing has regressed, not that it is fast. */
+const BUDGETS = {
+  /** Distinct materials with every place open. Each one is its own shader. */
+  materials: 3000,
+  /**
+   * Things re-rendered into the shadow map every frame, instances counted
+   * individually. This is a ceiling to stop it drifting back up, not a target:
+   * the trim of props too small to cast a readable shadow is only part done.
+   */
+  shadowCasters: 2200,
+  /** Objects one place is allowed to add in a single React commit. */
+  objectsPerPlace: 500,
+};
+
+const URL = process.env.PERF_URL ?? "http://localhost:5173/";
+const startServer = process.argv.includes("--start");
+
+const { chromium } = await import("playwright");
+
+let server;
+if (startServer) {
+  server = spawn("npm", ["run", "dev"], { stdio: "ignore", detached: true });
+  await sleep(5000);
+}
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+});
+
+const failures = [];
+const note = (line) => process.stdout.write(`${line}\n`);
+
+try {
+  const page = await browser.newPage({ viewport: { width: 480, height: 320 } });
+  page.on("pageerror", (error) => failures.push(`page threw: ${String(error).slice(0, 200)}`));
+
+  await page.goto(URL, { waitUntil: "load" });
+  await page.waitForFunction(() => window.__perf, null, { timeout: 90000 });
+  // Rasterise as little as possible: this measures structure, not pixels.
+  await page.evaluate(() => window.__perf.census());
+  await sleep(3000);
+
+  const baseline = await page.evaluate(() => window.__perf.census());
+  note("\nVillage only");
+  note(`  ${format(baseline)}`);
+
+  let previous = baseline;
+  for (const id of SEGMENTS) {
+    await page.evaluate((id) => window.__perf.store.getState().revealVillageSegment(id, "census"), id);
+    await sleep(3000);
+    const after = await page.evaluate(() => window.__perf.census());
+
+    note(`\n+ ${id}`);
+    note(`  ${format(after)}`);
+    note(`  added ${after.objects - previous.objects} objects, ${after.materials - previous.materials} materials, ${after.lights - previous.lights} lights`);
+
+    if (after.lights !== previous.lights) {
+      failures.push(
+        `${id} changed the light count (${previous.lights} -> ${after.lights}). ` +
+          "Every material in the scene recompiles when that happens: claim from the light pool instead of mounting a light.",
+      );
+    }
+    const added = after.objects - previous.objects;
+    if (added > BUDGETS.objectsPerPlace) {
+      failures.push(`${id} added ${added} objects in one commit, over the budget of ${BUDGETS.objectsPerPlace}.`);
+    }
+    previous = after;
+  }
+
+  note("");
+  if (previous.materials > BUDGETS.materials) {
+    failures.push(`${previous.materials} distinct materials, over the budget of ${BUDGETS.materials}.`);
+  }
+  if (previous.shadowCasters > BUDGETS.shadowCasters) {
+    failures.push(`${previous.shadowCasters} shadow casters, over the budget of ${BUDGETS.shadowCasters}.`);
+  }
+} finally {
+  await browser.close();
+  if (server) process.kill(-server.pid);
+}
+
+function format(census) {
+  return [
+    `objects ${census.objects}`,
+    `meshes ${census.meshes}`,
+    `materials ${census.materials}`,
+    `geometries ${census.geometries}`,
+    `lights ${census.lights}`,
+    `claims ${census.lightClaims}`,
+    `shadow casters ${census.shadowCasters}`,
+  ].join(" · ");
+}
+
+if (failures.length) {
+  note("FAILED");
+  for (const failure of failures) note(`  · ${failure}`);
+  process.exit(1);
+}
+note("Census passed: the light count held still and every budget was met.");
