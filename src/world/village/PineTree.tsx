@@ -46,17 +46,21 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
       });
 
       [-1, 1].forEach((clump, clumpIndex) => {
-        const angle = twist + clump * 1.85;
+        // A clump sat at bearing `twist + clump * 1.85` *inside* the tier group,
+        // which was itself turned by `twist`. Turning the offset out into the
+        // tree's frame subtracts that turn again, so the twist cancels and the
+        // clumps sit at a fixed bearing either side of the tier — which is what
+        // they always did. Leaving the offset as written would swing them round
+        // the tree and turn them broadside on.
+        const bearing = clump * 1.85;
         const distance = layer.radius * (0.4 + clumpIndex * 0.1);
         clumps.push({
-          // The clump's own offset was already written in the turned group's
-          // frame, so it is rotated into the tree's frame here.
           position: [
-            Math.cos(angle) * distance,
+            Math.cos(bearing) * distance,
             layer.y + layer.height * (0.13 + clumpIndex * 0.035),
-            Math.sin(angle) * distance,
+            Math.sin(bearing) * distance,
           ],
-          rotation: [0, twist - angle + clump * 0.2, clump * 0.06],
+          rotation: [0, clump * (0.2 - 1.85), clump * 0.06],
           scale: [layer.radius * 0.5, 0.105 + index * 0.012, layer.radius * 0.34],
           color: clumpIndex === 1 ? "#f0f5fa" : "#e4ecf4",
         });

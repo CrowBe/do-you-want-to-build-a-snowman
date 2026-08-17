@@ -119,6 +119,13 @@ await withPage(async (page) => {
   await take(page, { name: "trail-mid-walk", from: [-4.8, 3.4, 0.6], at: [0.2, 0.5, 9.5] });
   await resume(page);
 
+  // Treasures are spawned from a shuffled bag, so they land somewhere different
+  // on every load, and a finished friend stands wherever their walk happened to
+  // end. Both wander across the frame and swamp a comparison with differences
+  // that are nothing to do with rendering, so the rest of the shots are taken
+  // without them.
+  await page.evaluate(() => window.__perf.store.setState({ worldMaterials: [], snowPeople: [] }));
+
   await openEverything(page);
   // Let every rising piece settle and every puff ring die before anything else is
   // photographed, so a still is of the finished place rather than mid-animation.

@@ -42,8 +42,11 @@ export async function withPage(run, { viewport = { width: 960, height: 600 }, st
     await page.goto(URL, { waitUntil: "load" });
     await page.waitForFunction(() => window.__perf, null, { timeout: 120000 });
     // The intro overlay covers the whole canvas, so a screenshot run has to get
-    // past it. Harmless for a timing run: it is one click on a DOM button.
-    await page.locator(".intro-start").click({ timeout: 15000 }).catch(() => {});
+    // past it. Waited for rather than best-effort clicked: a run that silently
+    // failed to dismiss it photographs the overlay instead of the village, and
+    // every comparison it feeds is then meaningless.
+    await page.locator(".intro-start").click({ timeout: 60000 });
+    await page.locator(".intro-overlay").waitFor({ state: "detached", timeout: 30000 });
     await sleep(2500);
     return await run(page);
   } finally {
