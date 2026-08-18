@@ -1,4 +1,9 @@
-export const PLAYER_MOVE_SPEED = 4.8;
+/**
+ * Walking pace, taken down 20% from where it started: the village is small
+ * enough that the old speed crossed it before the eye had finished looking at
+ * it, and treasures gather on proximity, so a slower walk is also a wider net.
+ */
+export const PLAYER_MOVE_SPEED = 3.84;
 export const PLAYER_AIR_CONTROL = 0.45;
 export const PLAYER_JUMP_VELOCITY = 5.3;
 export const PLAYER_GROUNDED_HEIGHT = 0.28;
@@ -6,6 +11,8 @@ export const PLAYER_MODEL_SCALE = 0.76;
 
 /** Treasures gather themselves once the child is this close, with no button press. */
 export const MATERIAL_GATHER_DISTANCE = 1.9;
+/** How long a newly produced treasure takes to settle into the snow. */
+export const MATERIAL_ARRIVE_SECONDS = 0.55;
 /** How long a gathered treasure takes to arc from the snow into the child's hands. */
 export const MATERIAL_GATHER_SECONDS = 0.42;
 /** Range over which a resting treasure fades from "part of the scenery" to "come and get me". */
@@ -14,7 +21,8 @@ export const MATERIAL_GLOW_NEAR = 3.2;
 
 /** Tapping a treasure walks the child to it. These keep that walk from getting stuck. */
 export const FETCH_STALL_SECONDS = 0.9;
-export const FETCH_TIMEOUT_SECONDS = 14;
+/** Scaled with the walking pace, so the same walks still finish in time. */
+export const FETCH_TIMEOUT_SECONDS = 17.5;
 
 export const SNOWPERSON_BUILD_DISTANCE = 2.8;
 export const SNOWPERSON_WALK_SPEED = 1.08;
@@ -69,24 +77,95 @@ export const WORLD_HALF_SIZE = 14;
  */
 export const POINT_LIGHT_BUDGET = 12;
 
-export const MATERIAL_SPAWN_COUNTS = {
-  carrot: 2,
-  pineCone: 2,
-  littleStick: 2,
-  branch: 4,
-  broom: 2,
-  woodenSpoon: 2,
-  woolHat: 2,
-  bucket: 2,
-  saucepan: 2,
-  scarf: 2,
-  buttons: 2,
+/**
+ * What is already lying in the village when a run starts.
+ *
+ * Deliberately thin. The old opening scattered thirty-two treasures, which was
+ * both the whole game's supply and its ceiling: four snow friends' worth of
+ * arms and then nothing, ever. The village keeps producing now (see the tick
+ * settings below), so the opening kit only has to furnish the first friend or
+ * two and leave the rest to be found.
+ *
+ * Exactly one decorative treasure is here — the buttons — because the finishing
+ * touch is meant to be the thing you go somewhere to fetch.
+ */
+export const MATERIAL_STARTING_KIT = {
+  carrot: 1,
+  pineCone: 1,
+  littleStick: 1,
+  branch: 2,
+  broom: 1,
+  woodenSpoon: 1,
+  woolHat: 1,
+  bucket: 1,
+  saucepan: 1,
+  buttons: 1,
+} as const;
+
+/**
+ * Relative odds of a treasure being the one that turns up next, once the
+ * village decides something should.
+ *
+ * Weights are read straight against each other: a branch at 10 arrives five
+ * times as often as jingle bells at 2. Decorative accessories sit at the bottom
+ * on purpose, and the ones from the far places sit lower still — a garland is
+ * worth walking to the orchard for only if it is not also lying by the well.
+ */
+export const MATERIAL_SPAWN_WEIGHTS = {
+  carrot: 8,
+  pineCone: 7,
+  littleStick: 7,
+  branch: 10,
+  broom: 7,
+  woodenSpoon: 7,
+  woolHat: 6,
+  bucket: 6,
+  saucepan: 5,
+  scarf: 3,
+  buttons: 3,
   winterFlowers: 2,
   silverButtons: 2,
-  driftwood: 2,
-  cocoaMug: 2,
+  driftwood: 6,
+  cocoaMug: 5,
   starLantern: 2,
+  tobogganSlat: 5,
+  orchardGarland: 2,
+  ribbonRosette: 2,
 } as const;
+
+/**
+ * How the village keeps producing treasures.
+ *
+ * A tick either spawns one thing or makes the next tick likelier: the chance
+ * starts at `MATERIAL_SPAWN_BASE_CHANCE` and climbs by `..._CHANCE_STEP` every
+ * time nothing appears, then resets. So a quiet spell is self-correcting rather
+ * than a run of bad luck the player has to sit through, and a lucky one cannot
+ * carpet the village — that is what the cap is for.
+ */
+export const MATERIAL_SPAWN_TICK_SECONDS = 3.5;
+export const MATERIAL_SPAWN_BASE_CHANCE = 0.2;
+export const MATERIAL_SPAWN_CHANCE_STEP = 0.12;
+/**
+ * How many treasures may be lying about at once. The cap holds until the child
+ * picks something up, which is what turns "wait for more" into "go and collect".
+ * It rises with each place opened, so a village three times the size is not
+ * being fed at a starting village's rate.
+ */
+export const MATERIAL_WORLD_CAP = 14;
+export const MATERIAL_WORLD_CAP_PER_PLACE = 3;
+/**
+ * A slot the child cannot currently fill counts for this much more when the
+ * village picks what to produce. Being out of arms is the one shortage that
+ * actually stops play, so the village notices and leans that way — without ever
+ * refusing to produce anything else.
+ */
+export const MATERIAL_SCARCITY_BOOST = 3.5;
+/**
+ * Nothing appears within this of the child. A treasure that materialises inside
+ * the gather radius collects itself out of thin air; one that pops into view
+ * two paces ahead reads as a bug rather than a find.
+ */
+export const MATERIAL_SPAWN_CLEARANCE = 7;
 
 export const BUILD_SITE_POSITION = [-5.4, 0, -0.8] as const;
 export const PLAYER_START_POSITION = [0, 0.12, -2.4] as const;

@@ -16,13 +16,14 @@ import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
 import {
   canUseLoadout,
   derivePersonality,
-  SNOWPERSON_NAMES,
 } from "../../snowpeople/building/construction";
+import { identityOf } from "../../snowpeople/building/identity";
 import {
   compatibleSlot,
   getMaterial,
 } from "../../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { spawnRuntime } from "../../world/materials/spawnRuntime";
 import { trailRuntime } from "../../world/village/trailRuntime";
 
 interface GameState {
@@ -37,6 +38,7 @@ interface GameState {
   toast: string | null;
   setInteractionTarget: (target: InteractionTarget) => void;
   collectMaterial: (instanceId: string) => string | null;
+  addWorldMaterial: (material: WorldMaterial) => void;
   openBuilder: () => void;
   closeBuilder: () => void;
   addSnowLayer: () => void;
@@ -81,6 +83,13 @@ export const useGameStore = create<GameState>((set, get) => ({
     }));
     return material.definitionId;
   },
+  /**
+   * A treasure the village has just produced. Where it goes is decided outside
+   * the store, in `chooseSpawn`, so the rule stays testable without one.
+   */
+  addWorldMaterial: (material) => set((state) => ({
+    worldMaterials: [...state.worldMaterials, material],
+  })),
   openBuilder: () => set({ mode: "building", interactionTarget: null }),
   closeBuilder: () => set({ mode: "exploring" }),
   addSnowLayer: () => set((state) => ({
@@ -126,7 +135,9 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     const snowPerson: SnowPersonState = {
       id: `snowperson-${Date.now()}-${index}`,
-      name: SNOWPERSON_NAMES[index % SNOWPERSON_NAMES.length],
+      // Their name is the combination of parts they were built from: build the
+      // same friend twice and the same friend turns up.
+      name: identityOf(completeLoadout).name,
       loadout: completeLoadout,
       personality: derivePersonality(completeLoadout, index, revealed, claimed),
       position: [BUILD_SITE_POSITION[0], 0.1, BUILD_SITE_POSITION[2]],
@@ -172,6 +183,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   clearToast: () => set({ toast: null }),
   resetGame: () => {
     trailRuntime.reset();
+    spawnRuntime.reset();
     set(initialState());
   },
 }));

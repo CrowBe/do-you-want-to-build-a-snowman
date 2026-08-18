@@ -134,6 +134,37 @@ export const REST_SPOTS: Record<SpawnZoneId, readonly RestSpot[]> = {
     on(-16.2, 0.02, -6.8, 0.8),
   ],
 
+  // Orchard: the picking ladders' feet, the basket row, and the swept ground
+  // between the frost-apple trees.
+  snowdropOrchard: [
+    on(8.4, 0.02, 15.6, 0.4),
+    on(12.9, 0.02, 16.1, -0.9),
+    on(9.2, 0.02, 19.8, 1.7),
+    on(12.4, 0.02, 20.2, -0.4),
+    on(11.1, 0.55, 18.2, 2.2),
+    on(7.9, 0.02, 18.6, 0.8),
+  ],
+
+  // Workshop: the bench top, the ribbon rack, and the swept yard around them.
+  candlewickWorkshop: [
+    on(16.0, 0.86, -4.4, 0.5),
+    on(19.6, 0.02, -3.2, -0.7),
+    on(15.4, 0.02, -8.6, 1.4),
+    on(19.8, 0.02, -9.4, -1.1),
+    on(17.9, 0.02, -11.2, 0.3),
+    on(20.2, 0.62, -6.6, 2.4),
+  ],
+
+  // Slopes: the top of the run, the finish, and the sled rack beside them.
+  sugarloafSlopes: [
+    on(7.2, 0.02, 23.6, 0.6),
+    on(13.2, 0.02, 23.4, -0.8),
+    on(12.8, 0.02, 28.4, 1.9),
+    on(7.6, 0.02, 28.2, -0.5),
+    on(10.4, 0.02, 28.8, 0.9),
+    on(13.4, 0.48, 26.2, 2.1),
+  ],
+
   // Overlook: the viewing deck and the swept ground between the standing stones.
   starfallOverlook: [
     on(1.4, 0.4, 28.3, 0.3),

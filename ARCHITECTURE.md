@@ -10,11 +10,12 @@ The tuning surface is [`src/game/constants.ts`](src/game/constants.ts). Movement
 
 [`src/game/state/gameStore.ts`](src/game/state/gameStore.ts) is the single explicit game-state model. It owns the serializable parts of a run: world material instances, inventory, the in-progress snow-person draft, completed snow people, revealed village segments, current mode, and UI interaction target. The child's position is deliberately *not* here — it changes every frame and belongs to `playerRuntime` below, which is where a later persistence adapter would read it from. Draft progress survives closing the workshop during a run. The shape is suitable for a later persistence adapter, but browser storage is not included in the PoC.
 
-Four kinds of per-frame animation state deliberately sit outside the store, in plain modules that no React component subscribes to: [`src/player/playerRuntime.ts`](src/player/playerRuntime.ts) (the child's live position, heading, and whether she is walking or being steered), [`src/world/materials/gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) (treasures mid-flight into the inventory, and the tapped treasure being walked to), [`src/world/village/trailRuntime.ts`](src/world/village/trailRuntime.ts) (how far along its route each walking friend has got), and [`src/world/village/risingRuntime.ts`](src/world/village/risingRuntime.ts) (the pieces of a new place still pushing themselves up out of the snow). All four change every frame and belong to no saved run. Each has exactly one component owning its clock: `Player` for the first two, `SnowPersonActor` for the third — writing progress that `SegmentTrail` only reads — and `RisingPieces` for the fourth. That last one is why a place costs one frame callback rather than the thirty or forty it has pieces: they settle within two seconds, but a `useFrame` each would have stayed subscribed for the rest of the session.
+Five kinds of per-frame animation state deliberately sit outside the store, in plain modules that no React component subscribes to: [`src/player/playerRuntime.ts`](src/player/playerRuntime.ts) (the child's live position, heading, and whether she is walking or being steered), [`src/world/materials/gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) (treasures mid-flight into the inventory, and the tapped treasure being walked to), [`src/world/materials/spawnRuntime.ts`](src/world/materials/spawnRuntime.ts) (how overdue the next treasure is), [`src/world/village/trailRuntime.ts`](src/world/village/trailRuntime.ts) (how far along its route each walking friend has got), and [`src/world/village/risingRuntime.ts`](src/world/village/risingRuntime.ts) (the pieces of a new place still pushing themselves up out of the snow). All five change every frame and belong to no saved run. Each has exactly one component owning its clock: `Player` for the first two, `MaterialSpawner` for the third, `SnowPersonActor` for the fourth — writing progress that `SegmentTrail` only reads — and `RisingPieces` for the fifth. That last one is why a place costs one frame callback rather than the thirty or forty it has pieces: they settle within two seconds, but a `useFrame` each would have stayed subscribed for the rest of the session.
 
 Pure gameplay rules live in focused modules:
 
-- [`src/world/materials/restSpots.ts`](src/world/materials/restSpots.ts) is the hand-authored list of places a treasure can be left — doorsteps, fence rails, the lip of the well — grouped by spawn zone. [`spawnMaterials.ts`](src/world/materials/spawnMaterials.ts) draws from a shuffled bag of them so no two treasures share a spot.
+- [`src/world/materials/restSpots.ts`](src/world/materials/restSpots.ts) is the hand-authored list of places a treasure can be left — doorsteps, fence rails, the lip of the well — grouped by spawn zone. [`spawnMaterials.ts`](src/world/materials/spawnMaterials.ts) draws from a shuffled bag of them so no two treasures share a spot, and decides what the village produces next.
+- [`src/snowpeople/building/identity.ts`](src/snowpeople/building/identity.ts) turns a loadout into the friend it makes: their name, their title, and the signature that says how they were rolled and what their face does.
 - [`src/snowpeople/building/construction.ts`](src/snowpeople/building/construction.ts) validates a loadout and derives a snow person's personality, animation values, route, and capabilities.
 - [`src/world/village/segmentDefinitions.ts`](src/world/village/segmentDefinitions.ts) holds the segment, wall and gate tables, and scores a completed friend's traits against the places they could still open.
 - [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path, its walkable stretches, and its length.
@@ -27,18 +28,44 @@ The compact hand-authored village is in [`src/world/village`](src/world/village)
 
 ## Opening a new place
 
-There are five authored places beyond the starting village, and reaching one is a journey rather than a cut. When a friend is finished:
+There are eight authored places beyond the starting village, and reaching one is a journey rather than a cut. Five hang off the village's own boundary; three hang off another place, so the map unfolds in layers rather than spraying out from one hub — and the sledding run is two layers out, past the glade and the overlook both. When a friend is finished:
 
 1. `segmentDefinitions.ts` picks where they go. A place is out of the running if it is already open, if another friend is already walking to it, or if the place it hangs off has not risen yet. With nothing left, the friend takes a spot around the square and `segmentId` is `null` — nobody is ever sent to a door that is already open.
 2. The gate in the boundary wall opens **immediately**, not on arrival, so the child can follow.
 3. The friend walks the segment's hand-authored `route`, and [`SegmentTrail.tsx`](src/world/village/SegmentTrail.tsx) opens a path behind them against the same line: packed snow pressing flat, banks parting either side, lanterns catching light as the frontier passes, and the walkable ground itself arriving one leg at a time so nobody outruns the path.
 4. On arrival the place rises out of the snow, piece by piece, out of the shared kit in [`segmentKit.tsx`](src/world/village/segmentKit.tsx).
 
-`Starfall Overlook` is reached through the Whispering Glade rather than from the village, which is what `requires` and `trailFrom` exist for: its doorway is cut in the glade's far wall, and its path is only drawn from where the glade's path ended.
+`Starfall Overlook` is reached through the Whispering Glade rather than from the village, which is what `requires` and `trailFrom` exist for: its doorway is cut in the glade's far wall, and its path is only drawn from where the glade's path ended. `Candlewick Workshop` hangs off the market the same way, and `Sugarloaf Slopes` off the overlook — so its walk is village, glade, ridge, run.
 
 `trailPath.test.ts` guards the placement invariants that are easy to break by hand: every authored route stays a path's width clear of every cottage, pine, lamp post and fence; every route passes through the doorway it opens; and its walkable stretches cover the whole of it.
 
 All collectible content is defined in [`src/snowpeople/materials/materialDefinitions.ts`](src/snowpeople/materials/materialDefinitions.ts). A definition declares its compatible slot, display/model variant, colours, traits, spawn zone, and optional segment requirement. World pickups and snow-person construction both consume the same definitions.
+
+## The item economy
+
+The world used to be a fixed scatter of thirty-two treasures, which made its opening supply also its ceiling: eight arms, four snow friends, and then a village with nothing left in it. It is a **rate** now rather than a pile, and the whole of it is three settings in [`constants.ts`](src/game/constants.ts) plus one pure function.
+
+- `MATERIAL_STARTING_KIT` is what is already lying about when a run begins — eleven things, exactly one of them decorative.
+- `MATERIAL_SPAWN_WEIGHTS` is the relative odds of each treasure being the next one produced. Decoration sits at the bottom, so a finishing touch is something you go somewhere for.
+- The tick settings drive [`spawnRuntime.ts`](src/world/materials/spawnRuntime.ts): every few seconds either something appears or the next tick gets likelier, so a dry spell ends itself instead of being luck the player waits through.
+
+Two rules keep it from becoming either a carpet or a deadlock. A **cap** holds the total lying in the world until something is picked up — pressure banked while full is spent the moment there is room, so the village reads as having been waiting — and it rises with each place opened. And `chooseSpawn` weights **the slot the child cannot currently fill**, so running out of arms bends the odds towards arms instead of ending the run.
+
+`chooseSpawn` is a pure function of the world (`spawnMaterials.ts`), which is why it is tested without a scene; `MaterialSpawner` is only the clock and the commit.
+
+## Who a snow friend turns out to be
+
+Every combination of parts is a different character, and that is true **by construction** rather than by hashing and hoping. Each slot owns one piece of the identity:
+
+| what they are wearing | what it names | example |
+| --- | --- | --- |
+| nose + hat | the given name | `"Pip"` + `"kin"` → Pipkin |
+| the arms | the family name | `"bram"` + `"whisk"` → Bramwhisk |
+| the finishing touch | the title | the Button-Bright |
+
+Each of the three is injective on the parts feeding it, so the three together cannot collide — `identity.test.ts` walks the whole permutation space and checks it, which is what makes adding a material safe. Arms are read as an unordered pair on purpose: swapping left and right is the same friend holding things the other way round.
+
+The same combination also derives a **signature** — how the three snowballs were rolled, the tint of the snow, the width and curve of the smile, the spacing of the eyes, whether they have rosy cheeks — and `SnowPersonModel` measures every attachment point off that build rather than off fixed numbers. A draft re-derives it on every change, so the half-built friend in the snow circle becomes somebody as parts go on. Tints and cheeks come from short fixed palettes, so a village of them still shares its materials.
 
 ## Construction
 
@@ -56,20 +83,22 @@ A treasure lying in the village is described by three pieces that compose:
 
 ## Adding a material
 
-1. Add one definition to `MATERIAL_DEFINITIONS` with a compatible slot, model variant, traits, and spawn zone.
-2. Add its desired count to `MATERIAL_SPAWN_COUNTS`, and enough rest spots in that zone to stay ahead of the count.
+1. Add one definition to `MATERIAL_DEFINITIONS` with a compatible slot, model variant, traits, spawn zone, and its `identity` — the word it contributes to a friend's name or title. An arm needs `identityPair` as well, for a friend carrying two of them.
+2. Give it a weight in `MATERIAL_SPAWN_WEIGHTS` (and a count in `MATERIAL_STARTING_KIT` only if it should be lying about at the start), plus enough rest spots in its zone.
 3. If it uses an existing `MaterialModel`, no construction logic changes are needed. A genuinely new shape needs one rendering case in `MaterialShape.tsx`, a new `MaterialModel` union member, and a resting pose in `restPoses.ts`.
 
 The item will then spawn, appear in inventory, become selectable for compatible slots, render on completed snow people, and contribute its traits automatically.
 
 ## Adding a village segment
 
-1. Add the segment ID to `VillageSegmentId`, and its entry to `VILLAGE_SEGMENTS` — name, the traits that should prefer it, the route a friend walks, the gate it cuts, and the clearing the distant treeline must leave for it.
+1. Add the segment ID to `VillageSegmentId`, and its entry to `VILLAGE_SEGMENTS` — name, the traits that should prefer it, the route a friend walks, the gate it cuts, and the clearing the distant treeline must leave for it. The village square has four lanes out of it and they are all spoken for; a sixth place either takes the corner lane nobody is using or, more likely, hangs off a place that already exists.
 2. Add its own walls to `VILLAGE_WALLS`, owned by the segment so they arrive with it. A place reached through another one names that one in `requires` and cuts its gate in that segment's wall.
 3. Build its geometry in `src/world/village/expansions/`, out of `segmentKit.tsx`, and register the component in `VillageExpansions.tsx`.
 4. Add a spawn zone with its rest spots, and a treasure of its own that names the segment in `requiresSegment`.
 
-Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived from the tables. `trailPath.test.ts` and `boundaries.test.ts` will fail if the new route runs through a cottage or the new gate misses its wall.
+5. Add it to the segment lists in `scripts/perf-census.mjs` and `scripts/perf-probe-harness.mjs`, so the census opens it too.
+
+Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived from the tables. `trailPath.test.ts` and `boundaries.test.ts` will fail if the new route runs through a cottage or the new gate misses its wall, and `segmentDefinitions.test.ts` will fail if a place-behind-a-place lays its trail over the one it is reached along, or if its own treasure rests outside it.
 
 ## Input and rendering decisions
 

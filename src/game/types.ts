@@ -35,7 +35,10 @@ export type MaterialModel =
   | "buttons"
   | "bells"
   | "starLantern"
-  | "winterFlowers";
+  | "winterFlowers"
+  | "tobogganSlat"
+  | "orchardGarland"
+  | "ribbonRosette";
 
 export interface MaterialDefinition {
   id: string;
@@ -49,6 +52,19 @@ export interface MaterialDefinition {
   traits: MaterialTrait[];
   spawnZone: SpawnZoneId;
   requiresSegment?: VillageSegmentId;
+  /**
+   * This material's share of a snow friend's identity. What it means depends on
+   * the slot the material fills, and between them the four slots name a
+   * character nobody else can have — see `snowpeople/building/identity.ts`.
+   *
+   * - `nose`: the stem of their given name, "Pip"
+   * - `headwear`: the ending on it, "kin" → Pipkin
+   * - `arm`: one syllable of the family name, "bram" + "whisk" → Bramwhisk
+   * - `accessory`: their title outright, "the Button-Bright"
+   */
+  identity: string;
+  /** Arms only: the family name when a friend has two of this same arm. */
+  identityPair?: string;
 }
 
 export type VillageSegmentId =
@@ -56,7 +72,10 @@ export type VillageSegmentId =
   | "frostfair-market"
   | "mistlight-harbour"
   | "emberlight-hollow"
-  | "starfall-overlook";
+  | "starfall-overlook"
+  | "snowdrop-orchard"
+  | "candlewick-workshop"
+  | "sugarloaf-slopes";
 
 export type SpawnZoneId =
   | "garden"
@@ -66,7 +85,10 @@ export type SpawnZoneId =
   | "frostfairMarket"
   | "mistlightHarbour"
   | "emberlightHollow"
-  | "starfallOverlook";
+  | "starfallOverlook"
+  | "snowdropOrchard"
+  | "candlewickWorkshop"
+  | "sugarloafSlopes";
 
 /**
  * What a treasure is resting on. Snow gets a scuffed dimple pressed around the
@@ -81,6 +103,12 @@ export interface WorldMaterial {
   position: Vec3;
   rotation: number;
   surface: RestSurface;
+  /**
+   * When the village produced this one. Absent for the opening kit, which is
+   * already lying there — only a treasure that turned up mid-run settles into
+   * the snow in front of the player.
+   */
+  arrivedAt?: number;
 }
 
 export type Inventory = Record<string, number>;

@@ -14,9 +14,8 @@ interface MaterialShapeProps {
 }
 
 /**
- * Every treasure is built from `shapes` and `surfaces`, so the sixteen shapes
- * here cost a few dozen materials between them rather than fifty-eight per
- * definition. Two of a kind lying in the snow now share every surface they have
+ * Every treasure is built from `shapes` and `surfaces`, so the shapes here cost
+ * a few dozen materials between them rather than fifty-eight per definition. Two of a kind lying in the snow now share every surface they have
  * in common, and so do the ones a finished snow friend is wearing.
  */
 
@@ -587,6 +586,121 @@ function StarLantern({ color, accent }: { color: string; accent: string }) {
   );
 }
 
+/**
+ * A spare slat off a toboggan, rope still knotted through it. Long and flat,
+ * which makes it read as an arm from across the square.
+ */
+function TobogganSlat({ color, accent }: { color: string; accent: string }) {
+  return (
+    <group>
+      <mesh
+        castShadow
+        geometry={shapes.box(0.15, 0.92, 0.045)}
+        material={surfaces.standard({ color, roughness: 0.9 })}
+      />
+      {/* The curl at the front end, in two short steps rather than a bend. */}
+      <mesh
+        position={[0, 0.5, 0.035]}
+        rotation={[0.5, 0, 0]}
+        castShadow
+        geometry={shapes.box(0.15, 0.18, 0.045)}
+        material={surfaces.standard({ color, roughness: 0.9 })}
+      />
+      {[-0.26, 0.06].map((y) => (
+        <mesh
+          key={y}
+          position={[0, y, -0.04]}
+          castShadow
+          geometry={shapes.box(0.19, 0.05, 0.05)}
+          material={surfaces.standard({ color: "#7d5738", roughness: 0.96 })}
+        />
+      ))}
+      <mesh
+        position={[0, -0.42, 0.01]}
+        rotation={[Math.PI / 2, 0, 0.3]}
+        castShadow
+        geometry={shapes.torus(0.08, 0.018, 5, 12)}
+        material={surfaces.standard({ color: accent, roughness: 1 })}
+      />
+    </group>
+  );
+}
+
+/** A loop of orchard greenery with berries wound through it. */
+function OrchardGarland({ color, accent }: { color: string; accent: string }) {
+  const leaves = Array.from({ length: 9 }, (_, index) => (index / 9) * Math.PI * 2);
+  return (
+    <group>
+      <mesh
+        rotation={[Math.PI / 2, 0, 0]}
+        castShadow
+        geometry={shapes.torus(0.24, 0.028, 5, 18)}
+        material={surfaces.standard({ color: "#6d5a44", roughness: 1 })}
+      />
+      {leaves.map((angle, index) => (
+        <group key={angle} position={[Math.cos(angle) * 0.24, Math.sin(angle) * 0.24, 0]} rotation={[0, 0, angle]}>
+          <mesh
+            scale={[1.5, 0.6, 0.5]}
+            castShadow
+            geometry={shapes.sphere(0.075, 8, 6)}
+            material={surfaces.standard({ color: index % 3 ? color : "#5f8f60", roughness: 0.94 })}
+          />
+          {index % 3 === 1 ? (
+            <mesh
+              position={[0.03, 0.05, 0.03]}
+              castShadow
+              geometry={shapes.sphere(0.033, 7, 5)}
+              material={surfaces.standard({ color: accent, roughness: 0.6 })}
+            />
+          ) : null}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** A prize rosette off the workshop wall: pleated ribbon and two tails. */
+function RibbonRosette({ color, accent }: { color: string; accent: string }) {
+  const pleats = Array.from({ length: 10 }, (_, index) => (index / 10) * Math.PI * 2);
+  return (
+    <group>
+      {pleats.map((angle, index) => (
+        <mesh
+          key={angle}
+          position={[Math.cos(angle) * 0.13, Math.sin(angle) * 0.13, 0]}
+          rotation={[Math.PI / 2, 0, angle]}
+          scale={[1, 1, 0.5]}
+          castShadow
+          geometry={shapes.cone(0.075, 0.16, 5)}
+          material={surfaces.standard({ color: index % 2 ? color : accent, roughness: 0.82 })}
+        />
+      ))}
+      <mesh
+        rotation={[Math.PI / 2, 0, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.1, 0.1, 0.05, 14)}
+        material={surfaces.standard({ color, roughness: 0.7 })}
+      />
+      <mesh
+        position={[0, 0, 0.04]}
+        rotation={[Math.PI / 2, 0, 0]}
+        geometry={shapes.cylinder(0.05, 0.05, 0.03, 12)}
+        material={surfaces.standard({ color: accent, metalness: 0.3, roughness: 0.4 })}
+      />
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * 0.075, -0.26, -0.01]}
+          rotation={[0, 0, side * 0.24]}
+          castShadow
+          geometry={shapes.box(0.09, 0.34, 0.02)}
+          material={surfaces.standard({ color, roughness: 0.85 })}
+        />
+      ))}
+    </group>
+  );
+}
+
 export function MaterialShape({ model, color, accent, context = "pickup", side = "right" }: MaterialShapeProps) {
   const direction = side === "left" ? -1 : 1;
   const armRotation: Vec3 = [0, 0, direction * -1.14];
@@ -607,5 +721,8 @@ export function MaterialShape({ model, color, accent, context = "pickup", side =
   if (model === "buttons") return <group scale={context === "accessory" ? 0.92 : 0.72}><Buttons color={color} accent={accent} /></group>;
   if (model === "bells") return <group scale={context === "accessory" ? 0.95 : 0.72}><Bells color={color} accent={accent} /></group>;
   if (model === "starLantern") return <group scale={context === "accessory" ? 0.86 : 0.7}><StarLantern color={color} accent={accent} /></group>;
+  if (model === "tobogganSlat") return <group rotation={context === "arm" ? [...armRotation] : [0, 0, 0]} scale={context === "arm" ? 1 : 0.8}><TobogganSlat color={color} accent={accent} /></group>;
+  if (model === "orchardGarland") return <group scale={context === "accessory" ? 0.94 : 0.74}><OrchardGarland color={color} accent={accent} /></group>;
+  if (model === "ribbonRosette") return <group scale={context === "accessory" ? 0.95 : 0.75}><RibbonRosette color={color} accent={accent} /></group>;
   return <group scale={context === "accessory" ? 0.92 : 0.7}><WinterFlowers color={color} accent={accent} /></group>;
 }

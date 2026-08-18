@@ -14,6 +14,7 @@ import {
   compatibleSlot,
   getMaterial,
 } from "../materials/materialDefinitions";
+import { identityOf } from "./identity";
 
 export const CONSTRUCTION_SLOTS: readonly ConstructionSlot[] = [
   "nose",
@@ -59,16 +60,9 @@ export const derivePersonality = (
   const traits = CONSTRUCTION_SLOTS.flatMap((slot) => getMaterial(loadout[slot]).traits);
   const traitCount = (trait: (typeof traits)[number]) => traits.filter((item) => item === trait).length;
   const enthusiasm = 0.8 + traitCount("jolly") * 0.18 + traitCount("bright") * 0.08;
-  const isWoodland = traitCount("woodland") >= 2;
-  const isHelper = traitCount("helper") >= 2;
-  const title = isHelper ? "Village Helper" : isWoodland ? "Woodland Wanderer" : traitCount("fancy") >= 2 ? "Snowy Stylist" : "Happy Explorer";
-  const tagline = isHelper
-    ? "Always looking for a way to lend a hand."
-    : isWoodland
-      ? "Hums tiny songs to the pine trees."
-      : traitCount("cozy") >= 2
-        ? "Warm-hearted, even on the frostiest day."
-        : "Ready to meet every neighbour in the village.";
+  // Who they are comes from the combination of parts rather than from a handful
+  // of stock personalities; `identity.ts` owns that mapping.
+  const { title, tagline } = identityOf(loadout);
   const segment = selectVillageSegment(loadout, revealedSegments, snowPersonIndex, claimedSegments);
   const capabilities = [
     ...(traitCount("strong") > 0 ? ["trail-maker"] : []),
@@ -94,4 +88,3 @@ export const derivePersonality = (
   };
 };
 
-export const SNOWPERSON_NAMES = ["Pip", "Mallow", "Tumble", "Juniper", "Pebble", "Mittens"] as const;

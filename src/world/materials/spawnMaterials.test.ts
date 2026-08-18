@@ -2,19 +2,26 @@ import { describe, expect, it } from "vitest";
 import {
   BUILD_SITE_POSITION,
   MATERIAL_GATHER_DISTANCE,
-  MATERIAL_SPAWN_COUNTS,
+  MATERIAL_SPAWN_CLEARANCE,
+  MATERIAL_STARTING_KIT,
   PLAYER_START_POSITION,
 } from "../../game/constants";
 import type { SpawnZoneId } from "../../game/types";
 import { MATERIAL_DEFINITIONS } from "../../snowpeople/materials/materialDefinitions";
 import { createSnowDrifts } from "../village/VillageGround";
-import { createMaterialSpawns } from "./spawnMaterials";
+import {
+  chooseSpawn,
+  createMaterialSpawns,
+  createRandom,
+  unmetSlots,
+  worldMaterialCap,
+} from "./spawnMaterials";
 import { REST_SPOTS, restSpotHeight } from "./restSpots";
 
 const itemsPerZone = () => {
   const counts = new Map<SpawnZoneId, number>();
   for (const material of MATERIAL_DEFINITIONS) {
-    const count = MATERIAL_SPAWN_COUNTS[material.id as keyof typeof MATERIAL_SPAWN_COUNTS] ?? 1;
+    const count = MATERIAL_STARTING_KIT[material.id as keyof typeof MATERIAL_STARTING_KIT] ?? 0;
     counts.set(material.spawnZone, (counts.get(material.spawnZone) ?? 0) + count);
   }
   return counts;
@@ -24,6 +31,14 @@ describe("resting places", () => {
   it("authors more spots than items in every zone, so a run never reuses one", () => {
     for (const [zone, items] of itemsPerZone()) {
       expect(REST_SPOTS[zone].length, `zone ${zone}`).toBeGreaterThan(items);
+    }
+  });
+
+  it("gives every zone enough spots for the village to keep producing into it", () => {
+    // Zones the opening kit never touches still need room, because the drip
+    // spawner fills them for the rest of the run.
+    for (const [zone, spots] of Object.entries(REST_SPOTS)) {
+      expect(spots.length, `zone ${zone}`).toBeGreaterThanOrEqual(4);
     }
   });
 
@@ -100,5 +115,90 @@ describe("resting places", () => {
       const definition = MATERIAL_DEFINITIONS.find((material) => material.id === spawn.definitionId)!;
       expect(zoneOfSpot.get(`${spawn.position[0]},${spawn.position[2]}`)).toBe(definition.spawnZone);
     }
+  });
+});
+
+describe("what the village produces next", () => {
+  const openWorld = {
+    worldMaterials: [],
+    inventory: {},
+    revealedSegments: [],
+    playerPosition: [PLAYER_START_POSITION[0], PLAYER_START_POSITION[2]] as const,
+  };
+
+  it("only ever offers treasures from places that have actually opened", () => {
+    const random = createRandom(7);
+    for (let attempt = 0; attempt < 400; attempt += 1) {
+      const spawned = chooseSpawn(openWorld, random)!;
+      const definition = MATERIAL_DEFINITIONS.find((item) => item.id === spawned.definitionId)!;
+      expect(definition.requiresSegment, definition.id).toBeUndefined();
+    }
+  });
+
+  it("puts a far place's own treasure into circulation once it is open", () => {
+    const random = createRandom(11);
+    const seen = new Set<string>();
+    for (let attempt = 0; attempt < 600; attempt += 1) {
+      seen.add(chooseSpawn({ ...openWorld, revealedSegments: ["woodland-glade"] }, random)!.definitionId);
+    }
+    expect(seen.has("winterFlowers")).toBe(true);
+  });
+
+  it("never puts a treasure on a spot that already has one", () => {
+    const random = createRandom(3);
+    const worldMaterials = [...createMaterialSpawns()];
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const spawned = chooseSpawn({ ...openWorld, worldMaterials }, random);
+      if (!spawned) break;
+      const taken = worldMaterials.map((item) => `${item.position[0]},${item.position[2]}`);
+      expect(taken).not.toContain(`${spawned.position[0]},${spawned.position[2]}`);
+      worldMaterials.push(spawned);
+    }
+  });
+
+  it("never puts one down close enough for the child to watch it appear", () => {
+    const random = createRandom(5);
+    const playerPosition = [6.7, -1.9] as const;
+    for (let attempt = 0; attempt < 200; attempt += 1) {
+      const spawned = chooseSpawn({ ...openWorld, playerPosition }, random)!;
+      const reach = Math.hypot(spawned.position[0] - playerPosition[0], spawned.position[2] - playerPosition[1]);
+      expect(reach).toBeGreaterThan(MATERIAL_SPAWN_CLEARANCE);
+    }
+  });
+
+  it("gives up rather than doubling up when every spot in reach is taken", () => {
+    const worldMaterials = Object.values(REST_SPOTS)
+      .flat()
+      .map((spot, index) => ({
+        instanceId: `taken-${index}`,
+        definitionId: "carrot",
+        position: [spot.x, restSpotHeight(spot), spot.z] as const,
+        rotation: 0,
+        surface: spot.surface,
+      }));
+    expect(chooseSpawn({ ...openWorld, worldMaterials }, createRandom(9))).toBeNull();
+  });
+
+  it("leans towards the parts a friend cannot be finished without", () => {
+    // Two arms short, everything else in hand: arms should dominate what turns up.
+    const stuck = { carrot: 1, woolHat: 1, buttons: 1 };
+    const random = createRandom(13);
+    let arms = 0;
+    for (let attempt = 0; attempt < 400; attempt += 1) {
+      const spawned = chooseSpawn({ ...openWorld, inventory: stuck }, random)!;
+      if (MATERIAL_DEFINITIONS.find((item) => item.id === spawned.definitionId)!.slot === "arm") arms += 1;
+    }
+    expect(arms / 400).toBeGreaterThan(0.5);
+  });
+
+  it("counts an empty inventory as short of every slot, and a full one as short of none", () => {
+    expect(unmetSlots({})).toEqual(new Set(["nose", "arm", "headwear", "accessory"]));
+    // One arm is not two: a friend needs a pair.
+    expect(unmetSlots({ carrot: 1, branch: 1, woolHat: 1, buttons: 1 })).toEqual(new Set(["arm"]));
+    expect(unmetSlots({ carrot: 1, branch: 2, woolHat: 1, buttons: 1 }).size).toBe(0);
+  });
+
+  it("raises the ceiling as the village grows", () => {
+    expect(worldMaterialCap(0)).toBeLessThan(worldMaterialCap(5));
   });
 });

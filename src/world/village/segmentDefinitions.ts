@@ -92,6 +92,20 @@ export const VILLAGE_WALLS: readonly VillageWall[] = [
   { id: "overlook-far", owner: "starfall-overlook", axis: "x", at: 29.4, from: -5.5, to: 5.5 },
   { id: "overlook-west", owner: "starfall-overlook", axis: "z", at: -5.5, from: 21.2, to: 29.4 },
   { id: "overlook-east", owner: "starfall-overlook", axis: "z", at: 5.5, from: 21.2, to: 29.4 },
+
+  { id: "orchard-far", owner: "snowdrop-orchard", axis: "x", at: 21.2, from: 6.6, to: 14.6 },
+  { id: "orchard-west", owner: "snowdrop-orchard", axis: "z", at: 6.6, from: 14, to: 21.2 },
+  { id: "orchard-east", owner: "snowdrop-orchard", axis: "z", at: 14.6, from: 14, to: 21.2 },
+
+  // The workshop hangs off the back of the market, in the corner between the
+  // market and the village's own eastern wall — which already closes its west
+  // side, so it needs no wall of its own there.
+  { id: "workshop-far", owner: "candlewick-workshop", axis: "x", at: -12.4, from: 14, to: 21.2 },
+  { id: "workshop-east", owner: "candlewick-workshop", axis: "z", at: 21.2, from: -12.4, to: -1 },
+
+  { id: "slopes-far", owner: "sugarloaf-slopes", axis: "z", at: 14.6, from: 22.4, to: 29.4 },
+  { id: "slopes-north", owner: "sugarloaf-slopes", axis: "x", at: 29.4, from: 5.5, to: 14.6 },
+  { id: "slopes-south", owner: "sugarloaf-slopes", axis: "x", at: 22.4, from: 5.5, to: 14.6 },
 ];
 
 /**
@@ -187,6 +201,79 @@ export const VILLAGE_SEGMENTS: Record<VillageSegmentId, VillageSegmentDefinition
     gate: { wall: "glade-far", from: -3.6, to: 3.6, position: [0, 0, 21.2], rotation: 0 },
     glow: "#a8d8ff",
     clearing: { x: 0, z: 26, radius: 9.5 },
+  },
+  "snowdrop-orchard": {
+    id: "snowdrop-orchard",
+    name: "Snowdrop Orchard",
+    shortName: "the orchard corner",
+    description: "A little walled orchard where the fruit trees flower in the frost.",
+    promise: "Blossom that opens in the cold, picking ladders, and a hive kept warm all winter.",
+    traits: ["cozy", "woodland"],
+    // Out through the north-east corner: the only lane left out of the square,
+    // threaded between the well, the cottage fences and the northern pines.
+    route: [
+      [-1.2, 0.1, 0.2],
+      [1.7, 0.1, 4.4],
+      [3.2, 0.1, 8.8],
+      [8.0, 0.1, 11.2],
+      [10, 0.1, 14],
+      [10, 0.1, 17.8],
+    ],
+    gate: { wall: "village-north", from: 7.6, to: 12.4, position: [10, 0, 14], rotation: 0 },
+    glow: "#f6b9a6",
+    clearing: { x: 10.6, z: 18, radius: 7.6 },
+  },
+  "candlewick-workshop": {
+    id: "candlewick-workshop",
+    name: "Candlewick Workshop",
+    shortName: "the yard behind the market",
+    description: "The quiet yard where the fair's lanterns, ribbons and bells are actually made.",
+    promise: "Paper lanterns drying on lines, a glue pot on the stove, and ribbon by the reel.",
+    traits: ["fancy", "curious"],
+    requires: "frostfair-market",
+    route: [
+      [-2.2, 0.1, -2.6],
+      [3.4, 0.1, 0.2],
+      [5.6, 0.1, 1.6],
+      [9.9, 0.1, 1.0],
+      [14, 0.1, 3.4],
+      [17.8, 0.1, 5],
+      [17.8, 0.1, 1.4],
+      [17.8, 0.1, -1],
+      [17.8, 0.1, -5.4],
+    ],
+    // The market's lane already runs this far; the yard's own path starts where
+    // the fair ends and turns down the back of the stalls.
+    trailFrom: 5,
+    gate: { wall: "market-south", from: 16.2, to: 19.4, position: [17.8, 0, -1], rotation: Math.PI },
+    glow: "#ffd08a",
+    clearing: { x: 18, z: -7, radius: 8.4 },
+  },
+  "sugarloaf-slopes": {
+    id: "sugarloaf-slopes",
+    name: "Sugarloaf Slopes",
+    shortName: "the sledding run past the ridge",
+    description: "A toboggan run cut into the shoulder of the ridge, with a rope tow and a finish flag.",
+    promise: "A banked run, sleds waiting at the top, and flags all the way down.",
+    traits: ["jolly", "strong"],
+    // The furthest thing in the world from the square: through the glade, up
+    // over the overlook, and out along the ridge.
+    requires: "starfall-overlook",
+    route: [
+      [-3.0, 0.1, 3.6],
+      [-0.4, 0.1, 8.0],
+      [0, 0.1, 14],
+      [0, 0.1, 18.6],
+      [0, 0.1, 21.2],
+      [0, 0.1, 25.4],
+      [2.6, 0.1, 24.8],
+      [5.5, 0.1, 24.8],
+      [9.8, 0.1, 25.4],
+    ],
+    trailFrom: 5,
+    gate: { wall: "overlook-east", from: 23.4, to: 26.4, position: [5.5, 0, 24.8], rotation: Math.PI / 2 },
+    glow: "#bfe8ff",
+    clearing: { x: 10, z: 26, radius: 8 },
   },
 };
 

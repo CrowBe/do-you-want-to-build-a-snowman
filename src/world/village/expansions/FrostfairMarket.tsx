@@ -250,7 +250,10 @@ export function FrostfairMarket({ segment }: { segment: VillageSegmentState }) {
         </RisingPiece>
       ))}
 
-      {([[15.5, 4.6], [19.7, 4.4], [17.8, 0.1]] as const).map(([x, z], index) => (
+      {/* The third lamp used to stand at [17.8, 0.1], in the middle of what is
+          now the lane down to the workshop, so it has moved aside — the same
+          thing that happened to three of the village's own lanterns. */}
+      {([[15.5, 4.6], [19.7, 4.4], [19.6, 0.3]] as const).map(([x, z], index) => (
         <RisingPiece key={`${x}-${z}`} position={[x, 0, z]} delay={1 + index * 0.08} revealedAt={at}>
           <LanternPost color={index % 2 ? "#ef7d72" : "#f6c854"} height={2.1} />
         </RisingPiece>

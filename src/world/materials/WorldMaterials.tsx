@@ -1,13 +1,18 @@
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { MathUtils, Vector3, type Group, type Material } from "three";
-import { MATERIAL_GLOW_FAR, MATERIAL_GLOW_NEAR } from "../../game/constants";
+import {
+  MATERIAL_ARRIVE_SECONDS,
+  MATERIAL_GLOW_FAR,
+  MATERIAL_GLOW_NEAR,
+} from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
 import type { WorldMaterial } from "../../game/types";
 import { playerRuntime } from "../../player/playerRuntime";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { getMaterial } from "../../snowpeople/materials/materialDefinitions";
 import { gatherRuntime } from "./gatherRuntime";
+import { MaterialSpawner } from "./MaterialSpawner";
 import { getRestPose } from "./restPoses";
 import { MaterialShape } from "./MaterialShape";
 
@@ -36,6 +41,9 @@ interface OpacityMaterial extends Material {
 function MaterialPickup({ item }: { item: WorldMaterial }) {
   const carried = useRef<Group>(null);
   const sparkles = useRef<Group>(null);
+  // Treasures the village put out mid-run push themselves up out of the snow;
+  // the opening kit is already lying there and starts settled.
+  const settled = useRef(item.arrivedAt === undefined ? 1 : 0);
   const nestMaterial = useRef<OpacityMaterial>(null);
   const glowMaterial = useRef<OpacityMaterial>(null);
 
@@ -50,13 +58,21 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
     [item.position, restY],
   );
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const group = carried.current;
     if (!group) return;
     const progress = gatherRuntime.gatherProgress(item.instanceId);
     const time = clock.elapsedTime;
 
     if (progress === null) {
+      if (settled.current < 1) {
+        settled.current = Math.min(1, settled.current + delta / MATERIAL_ARRIVE_SECONDS);
+      }
+      const arrival = settled.current;
+      // Eased, with a little overshoot, so it lands rather than blinks in.
+      const pop = arrival >= 1
+        ? 1
+        : arrival * arrival * (3 - 2 * arrival) * (1 + Math.sin(Math.PI * arrival) * 0.22);
       const nearness = 1 - MathUtils.smoothstep(
         playerRuntime.position.distanceTo(restPoint),
         MATERIAL_GLOW_NEAR,
@@ -69,10 +85,10 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
         restPoint.z,
       );
       group.rotation.y = Math.sin(time * 1.6 + phase) * 0.07 * nearness;
-      group.scale.setScalar(1);
-      if (sparkles.current) sparkles.current.scale.setScalar(nearness);
-      if (nestMaterial.current) nestMaterial.current.opacity = NEST_OPACITY;
-      if (glowMaterial.current) glowMaterial.current.opacity = 0.07 + nearness * 0.5;
+      group.scale.setScalar(pop);
+      if (sparkles.current) sparkles.current.scale.setScalar(Math.max(nearness, 1 - arrival));
+      if (nestMaterial.current) nestMaterial.current.opacity = NEST_OPACITY * arrival;
+      if (glowMaterial.current) glowMaterial.current.opacity = (0.07 + nearness * 0.5) * arrival;
       return;
     }
 
@@ -162,12 +178,18 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
 export function WorldMaterials() {
   const materials = useGameStore((state) => state.worldMaterials);
   const revealedSegments = useGameStore((state) => state.revealedSegments);
-  return materials.map((item) => {
-    const definition = getMaterial(item.definitionId);
-    if (
-      definition.requiresSegment &&
-      !revealedSegments.some((segment) => segment.id === definition.requiresSegment)
-    ) return null;
-    return <MaterialPickup key={item.instanceId} item={item} />;
-  });
+  return (
+    <>
+      {/* One clock for every treasure the village has yet to put out. */}
+      <MaterialSpawner />
+      {materials.map((item) => {
+        const definition = getMaterial(item.definitionId);
+        if (
+          definition.requiresSegment &&
+          !revealedSegments.some((segment) => segment.id === definition.requiresSegment)
+        ) return null;
+        return <MaterialPickup key={item.instanceId} item={item} />;
+      })}
+    </>
+  );
 }

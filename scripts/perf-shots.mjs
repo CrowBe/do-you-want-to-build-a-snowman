@@ -33,6 +33,9 @@ const SHOTS = [
   { name: "frostfair-market", from: [10.5, 5, 5], at: [18.2, 1.5, 5] },
   { name: "mistlight-harbour", from: [0, 5, -10.6], at: [0, 1.4, -18.4] },
   { name: "woodland-glade", from: [0, 5, 10.4], at: [0, 1.4, 18] },
+  { name: "snowdrop-orchard", from: [10.6, 5, 11.6], at: [10.6, 1.5, 18.4] },
+  { name: "candlewick-workshop", from: [17.7, 5, 0.4], at: [17.7, 1.4, -7] },
+  { name: "sugarloaf-slopes", from: [9.6, 3.4, 20.4], at: [10.4, 1.2, 26.2] },
 ];
 
 /** A friend whose traits send them to the glade, and the parts to build them. */
