@@ -25,6 +25,9 @@ const SEGMENTS = [
   "mistlight-harbour",
   "emberlight-hollow",
   "starfall-overlook",
+  "snowdrop-orchard",
+  "candlewick-workshop",
+  "sugarloaf-slopes",
 ];
 
 /** Ceilings, not targets. Passing means nothing has regressed, not that it is fast. */
@@ -49,8 +52,14 @@ const BUDGETS = {
    * Things re-rendered into the shadow map every frame, instances counted
    * individually. This is a ceiling to stop it drifting back up, not a target:
    * the trim of props too small to cast a readable shadow is only part done.
+   *
+   * It was 2,200 when the world was five places and cost 1,971. Eight places
+   * cost 2,384 — about 300 each, down from nearly 400 — so the ceiling moved
+   * with the world rather than with the appetite: the three newest places cast
+   * from their trunks, crowns and platforms and not from their apples, ribbon
+   * reels or marker flags.
    */
-  shadowCasters: 2200,
+  shadowCasters: 2500,
   /** Objects one place is allowed to add in a single React commit. */
   objectsPerPlace: 500,
 };

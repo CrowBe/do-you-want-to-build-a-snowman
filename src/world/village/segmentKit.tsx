@@ -463,7 +463,14 @@ export function Bunting({
   return (
     <group>
       {/* The line itself: two straight runs meeting at the low point read as a
-          sag from any distance the child will actually see it from. */}
+          sag from any distance the child will actually see it from.
+
+          The yaw is `angle + π/2`, not `angle`. A cylinder stands up its own Y,
+          so laying it down costs a quarter turn about Z first — and that turn
+          leaves it along X, a quarter turn away from where `angle` measures
+          from. Without the correction every string in the world hung at right
+          angles to its own flags, which reads as a stray pole rather than as a
+          mistake, and so sat there through four places. */}
       {[0, 1].map((half) => {
         const midY = (from[1] + to[1]) / 2 - sag;
         const startY = half ? midY : from[1];
@@ -476,7 +483,7 @@ export function Bunting({
               (startY + endY) / 2,
               from[2] + (to[2] - from[2]) * (half ? 0.75 : 0.25),
             ]}
-            rotation={[0, angle, Math.atan2(endY - startY, length / 2) + Math.PI / 2]}
+            rotation={[0, angle + Math.PI / 2, Math.atan2(endY - startY, length / 2) + Math.PI / 2]}
             geometry={shapes.cylinder(0.019, 0.019, Math.hypot(length / 2, endY - startY), 4)}
             material={surfaces.standard({ color: "#6b5a47", roughness: 1 })}
           />
@@ -486,6 +493,40 @@ export function Bunting({
         geometry={shapes.cone(0.13, 0.3, 3)}
         surface={{ roughness: 0.9, side: DoubleSide }}
         instances={flags}
+      />
+    </group>
+  );
+}
+
+/**
+ * A sled, left tipped up against whatever was nearest. Lives here rather than
+ * in the overlook because the slopes are full of them.
+ */
+export function Sled() {
+  return (
+    <group rotation={[0, 0, -0.5]}>
+      <mesh
+        position={[0, 0.24, 0]}
+        castShadow
+        receiveShadow
+        geometry={shapes.box(0.62, 0.07, 1.2)}
+        material={surfaces.standard({ color: "#a4643c", roughness: 0.92 })}
+      />
+      {[-0.24, 0.24].map((x) => (
+        <mesh
+          key={x}
+          position={[x, 0.13, 0]}
+          castShadow
+          geometry={shapes.box(0.07, 0.16, 1.24)}
+          material={surfaces.standard({ color: "#d1462f", roughness: 0.86 })}
+        />
+      ))}
+      <mesh
+        position={[0, 0.42, -0.5]}
+        rotation={[0.5, 0, 0]}
+        castShadow
+        geometry={shapes.cylinder(0.03, 0.03, 0.6, 6)}
+        material={surfaces.standard({ color: "#cbbb97", roughness: 1 })}
       />
     </group>
   );

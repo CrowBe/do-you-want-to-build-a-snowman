@@ -35,7 +35,10 @@ export type MaterialModel =
   | "buttons"
   | "bells"
   | "starLantern"
-  | "winterFlowers";
+  | "winterFlowers"
+  | "tobogganSlat"
+  | "orchardGarland"
+  | "ribbonRosette";
 
 export interface MaterialDefinition {
   id: string;
@@ -69,7 +72,10 @@ export type VillageSegmentId =
   | "frostfair-market"
   | "mistlight-harbour"
   | "emberlight-hollow"
-  | "starfall-overlook";
+  | "starfall-overlook"
+  | "snowdrop-orchard"
+  | "candlewick-workshop"
+  | "sugarloaf-slopes";
 
 export type SpawnZoneId =
   | "garden"
@@ -79,7 +85,10 @@ export type SpawnZoneId =
   | "frostfairMarket"
   | "mistlightHarbour"
   | "emberlightHollow"
-  | "starfallOverlook";
+  | "starfallOverlook"
+  | "snowdropOrchard"
+  | "candlewickWorkshop"
+  | "sugarloafSlopes";
 
 /**
  * What a treasure is resting on. Snow gets a scuffed dimple pressed around the

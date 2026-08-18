@@ -34,6 +34,14 @@ describe("resting places", () => {
     }
   });
 
+  it("gives every zone enough spots for the village to keep producing into it", () => {
+    // Zones the opening kit never touches still need room, because the drip
+    // spawner fills them for the rest of the run.
+    for (const [zone, spots] of Object.entries(REST_SPOTS)) {
+      expect(spots.length, `zone ${zone}`).toBeGreaterThanOrEqual(4);
+    }
+  });
+
   it("places every treasure on an authored spot at that spot's surface height", () => {
     const byPosition = new Map(
       Object.values(REST_SPOTS)

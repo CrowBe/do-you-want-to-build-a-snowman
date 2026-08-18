@@ -11,6 +11,7 @@ import {
   Bunting,
   Glow,
   RisingPiece,
+  Sled,
   SnowBench,
   SnowPlatform,
 } from "../segmentKit";
@@ -206,37 +207,6 @@ function StarLampPost({ color = "#a8d8ff" }: { color?: string }) {
       </group>
       <Glow position={[0, 2.42, 0]} color={color} scale={2} opacity={0.55} />
       <PooledLight position={[0, 2.42, 0]} color={color} intensity={2.8} distance={7} />
-    </group>
-  );
-}
-
-/** A sled left tipped against the rail at the top of the run. */
-function Sled() {
-  return (
-    <group rotation={[0, 0, -0.5]}>
-      <mesh
-        position={[0, 0.24, 0]}
-        castShadow
-        receiveShadow
-        geometry={shapes.box(0.62, 0.07, 1.2)}
-        material={surfaces.standard({ color: "#a4643c", roughness: 0.92 })}
-      />
-      {[-0.24, 0.24].map((x) => (
-        <mesh
-          key={x}
-          position={[x, 0.13, 0]}
-          castShadow
-          geometry={shapes.box(0.07, 0.16, 1.24)}
-          material={surfaces.standard({ color: "#d1462f", roughness: 0.86 })}
-        />
-      ))}
-      <mesh
-        position={[0, 0.42, -0.5]}
-        rotation={[0.5, 0, 0]}
-        castShadow
-        geometry={shapes.cylinder(0.03, 0.03, 0.6, 6)}
-        material={surfaces.standard({ color: "#cbbb97", roughness: 1 })}
-      />
     </group>
   );
 }

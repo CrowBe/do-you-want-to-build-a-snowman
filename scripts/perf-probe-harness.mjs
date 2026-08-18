@@ -15,6 +15,9 @@ export const SEGMENTS = [
   "mistlight-harbour",
   "emberlight-hollow",
   "starfall-overlook",
+  "snowdrop-orchard",
+  "candlewick-workshop",
+  "sugarloaf-slopes",
 ];
 
 const URL = process.env.PERF_URL ?? "http://localhost:5173/";

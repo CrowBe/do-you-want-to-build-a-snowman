@@ -128,6 +128,9 @@ export const MATERIAL_SPAWN_WEIGHTS = {
   driftwood: 6,
   cocoaMug: 5,
   starLantern: 2,
+  tobogganSlat: 5,
+  orchardGarland: 2,
+  ribbonRosette: 2,
 } as const;
 
 /**

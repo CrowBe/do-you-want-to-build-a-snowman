@@ -5,10 +5,12 @@ import { MATERIAL_DEFINITIONS } from "../../snowpeople/materials/materialDefinit
 import {
   SEGMENT_IDS,
   VILLAGE_SEGMENTS,
+  VILLAGE_WALLS,
   availableSegments,
   selectVillageSegment,
 } from "./segmentDefinitions";
-import { routeLength } from "./trailPath";
+import { REST_SPOTS } from "../materials/restSpots";
+import { TRAIL_HALF_WIDTH, routeLength } from "./trailPath";
 
 const woodlandLoadout: SnowPersonLoadout = {
   nose: "pineCone",
@@ -95,11 +97,43 @@ describe("segment content", () => {
     }
   });
 
-  it("draws a second-layer trail only from where the first one ended", () => {
-    const overlook = VILLAGE_SEGMENTS["starfall-overlook"];
-    expect(overlook.trailFrom).toBeGreaterThan(0);
-    // Its own path has to start beyond the place it is reached through.
-    const glade = VILLAGE_SEGMENTS["woodland-glade"].route.at(-1)!;
-    expect(overlook.route[overlook.trailFrom!][2]).toBeGreaterThanOrEqual(glade[2]);
+  it("draws a place-behind-a-place's trail only from where the first one ended", () => {
+    for (const id of SEGMENT_IDS) {
+      const segment = VILLAGE_SEGMENTS[id];
+      if (!segment.requires) {
+        expect(segment.trailFrom, `${id} trailFrom`).toBeUndefined();
+        continue;
+      }
+      // Its own path picks up where the path it is reached along stopped: close
+      // enough that there is no gap between them, not so far back that the two
+      // are drawn over each other.
+      expect(segment.trailFrom, `${id} trailFrom`).toBeGreaterThan(0);
+      const through = VILLAGE_SEGMENTS[segment.requires].route.at(-1)!;
+      const start = segment.route[segment.trailFrom!];
+      expect(Math.hypot(start[0] - through[0], start[2] - through[2]), `${id} start`)
+        .toBeLessThanOrEqual(TRAIL_HALF_WIDTH);
+    }
+  });
+
+  it("reaches every place through a doorway in a wall that will be standing", () => {
+    for (const id of SEGMENT_IDS) {
+      const segment = VILLAGE_SEGMENTS[id];
+      const wall = VILLAGE_WALLS.find((item) => item.id === segment.gate.wall)!;
+      // A gate is cut either in the village's own boundary or in the far wall of
+      // the place this one hangs off — never in a third place's wall, which
+      // would be a doorway that opens into somewhere that may not exist.
+      expect([segment.requires ?? "village", "village"], `${id} gate owner`).toContain(wall.owner);
+    }
+  });
+
+  it("keeps every place's own treasure inside that place", () => {
+    for (const material of MATERIAL_DEFINITIONS) {
+      if (!material.requiresSegment) continue;
+      const clearing = VILLAGE_SEGMENTS[material.requiresSegment].clearing;
+      for (const spot of REST_SPOTS[material.spawnZone]) {
+        const reach = Math.hypot(spot.x - clearing.x, spot.z - clearing.z);
+        expect(reach, `${material.id} spot at ${spot.x},${spot.z}`).toBeLessThan(clearing.radius);
+      }
+    }
   });
 });

@@ -45,6 +45,12 @@ const REST_POSES: Record<MaterialModel, RestPose> = {
   starLantern: { rotation: [0.34, 0.3, 0.22], lift: 0.24, nest: 0.28 },
   // Not dropped at all: growing, with the stems buried.
   winterFlowers: { rotation: [0.05, 0, 0.04], lift: 0.3, nest: 0 },
+  // Lying flat where it was left leaning, rope loop uppermost.
+  tobogganSlat: { rotation: [0.08, 0.2, Math.PI / 2 - 0.1], lift: 0.05, nest: 0.3 },
+  // A loop laid down the way a wreath is: flat, resting on its own greenery.
+  orchardGarland: { rotation: [-Math.PI / 2 + 0.12, 0.4, 0], lift: 0.08, nest: 0.3 },
+  // Face-up with the tails trailing, because a rosette lands the way it hangs.
+  ribbonRosette: { rotation: [-Math.PI / 2 + 0.2, 0.25, 0.1], lift: 0.06, nest: 0.26 },
 };
 
 export const getRestPose = (model: MaterialModel) => REST_POSES[model];
