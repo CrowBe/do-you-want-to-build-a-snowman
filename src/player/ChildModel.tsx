@@ -99,6 +99,14 @@ const ARC = shapes.torus(1, 0.17, 6, 14, Math.PI);
 
 /** The face is drawn on a head this wide; every feature below is measured off it. */
 const HEAD_RADIUS = 0.355;
+/**
+ * The whole head, taken down another 20%: face, hair, plaits and hat together,
+ * so every feature keeps its place on the skull. Scaling here rather than
+ * reworking `HEAD_RADIUS` is the point — the face is measured off that radius
+ * in a hundred places, and the neck joint stays where it is, so she keeps
+ * looking from the same height with a smaller head on her shoulders.
+ */
+const HEAD_SCALE = 0.8;
 
 export interface ChildJoints {
   bob: Object3D;
@@ -664,7 +672,7 @@ export const ChildModel = forwardRef<Group>(function ChildModel(_, ref) {
             <Arm key={side} side={side} />
           ))}
 
-          <group name="head" position={[0, 1.3, 0]}>
+          <group name="head" position={[0, 1.3, 0]} scale={HEAD_SCALE}>
             <Face />
             <Hair />
             <BobbleHat />

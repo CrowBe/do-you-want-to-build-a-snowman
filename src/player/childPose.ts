@@ -6,8 +6,8 @@
  * everything else and nothing follows anything. A body that reads as *walking*
  * is mostly made of the parts that lag — the knee that folds while the foot is
  * carried through, the shoulders that turn against the hips, the head that
- * stays level while the chest leans, the plait that arrives a beat after the
- * head it hangs off.
+ * holds its own line while the shoulders turn under it, the plait that arrives
+ * a beat after the head it hangs off.
  *
  * All of that is arithmetic on one phase angle, so it lives here as a pure
  * function rather than inside a frame callback: `Player` advances the phase and
@@ -39,12 +39,16 @@ const TORSO_TWIST = 0.21;
 const TORSO_PITCH = 0.07;
 /** Rise and fall of the pelvis: highest over the stance leg, lowest at each footfall. */
 const BOB = 0.045;
-const SWAY = 0.022;
-/** Lean into the walk, and bank into a turn like a child rounding a corner. */
-const LEAN_PITCH = 0.15;
-const LEAN_BANK = 0.3;
-const BANK_LIMIT = 0.26;
-/** The head leads a turn and then holds level while the chest does the leaning. */
+/**
+ * Lean is airborne only. A walk used to pitch her forward and bank her into
+ * every turn, and a rolling side-to-side sway went with it — which is fine on a
+ * character you watch and wrong on one the camera rides: the whole village
+ * rocked and tilted behind her as she walked, and a chase camera turns her lean
+ * into the horizon's. She now walks upright and travels straight, and the walk
+ * reads off the legs, the counter-turning torso and the bob instead.
+ */
+const AIR_PITCH = 0.1;
+/** The head still leads a turn — that is a look, not a lean. */
 const HEAD_LEAD = 0.34;
 const HEAD_LEAD_LIMIT = 0.44;
 const HEAD_STEADY = 0.62;
@@ -182,10 +186,12 @@ export const childPose = (input: PoseInput): ChildPose => {
   // Highest over the stance leg, lowest at each footfall: cos² peaks twice a
   // cycle, which is the two steps a cycle actually contains.
   const lift = BOB * Math.cos(phase) ** 2 * walking;
-  const sway = SWAY * step * walking + IDLE_SWAY * Math.sin(input.time * 0.62) * idle;
+  // Nothing on the stride moves her sideways: what is left is the slow shift of
+  // weight while she is standing about.
+  const sway = IDLE_SWAY * Math.sin(input.time * 0.62) * idle;
 
-  const leanPitch = LEAN_PITCH * walking + 0.1 * air;
-  const leanRoll = -clamp(turn * LEAN_BANK, BANK_LIMIT) * gait + IDLE_SWAY * 1.6 * Math.sin(input.time * 0.44) * idle;
+  const leanPitch = AIR_PITCH * air;
+  const leanRoll = IDLE_SWAY * 1.6 * Math.sin(input.time * 0.44) * idle;
 
   return {
     leanPitch,
@@ -195,8 +201,8 @@ export const childPose = (input: PoseInput): ChildPose => {
     hipTwist,
     torsoTwist,
     torsoPitch: TORSO_PITCH * Math.cos(phase * 2) * walking + 0.014 * breath * idle,
-    // She looks where she is turning, and her head stays level while her chest
-    // does the leaning — the single clearest tell of a body rather than a prop.
+    // She looks where she is turning. Her body no longer leans, so the head has
+    // nothing to unwind on the ground — only the pitch of a jump.
     headYaw: -torsoTwist * 0.55 + clamp(turn * HEAD_LEAD, HEAD_LEAD_LIMIT),
     headPitch: -leanPitch * HEAD_STEADY + 0.02 * Math.cos(phase * 2) * walking + 0.03 * breath * idle,
     headRoll: -leanRoll * 0.4,

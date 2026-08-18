@@ -1,5 +1,5 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { WORLD_HALF_SIZE } from "../../game/constants";
+import { WORLD_FLOOR_HALF_SIZE } from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
 import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { BuildArea } from "./BuildArea";
@@ -153,7 +153,13 @@ function VillageDetails() {
 /**
  * Every wall in the world, derived from the wall/gate table rather than written
  * out per segment. A doorway opens the moment a friend *sets off* for the place
- * beyond it, so the child can follow them out along the opening path.
+ * beyond it, so the child can follow them out along the opening path — and the
+ * walls of the place they are opening go up at the same moment, so what she
+ * follows them into is a room with a door and not an open snowfield.
+ *
+ * The floor under all of it reaches past the furthest place in the world:
+ * nowhere she can reach is a hole, and the walls are what decide where she may
+ * go.
  */
 function VillageBounds() {
   const revealed = useGameStore((state) => state.revealedSegments);
@@ -162,7 +168,11 @@ function VillageBounds() {
 
   return (
     <RigidBody type="fixed" colliders={false}>
-      <CuboidCollider args={[WORLD_HALF_SIZE, 0.5, WORLD_HALF_SIZE]} position={[0, -0.48, 0]} friction={0.8} />
+      <CuboidCollider
+        args={[WORLD_FLOOR_HALF_SIZE, 0.5, WORLD_FLOOR_HALF_SIZE]}
+        position={[0, -0.48, 0]}
+        friction={0.8}
+      />
       {walls.map((wall) => (
         <CuboidCollider key={wall.id} args={wall.args} position={wall.position} />
       ))}

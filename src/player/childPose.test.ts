@@ -76,25 +76,34 @@ describe("how the child stands", () => {
     expect(peaks).toHaveLength(2);
   });
 
-  it("keeps her head level while her chest leans, and looks into a turn", () => {
-    const pose = childPose(walking(0.4));
-    expect(pose.leanPitch).toBeGreaterThan(0);
-    // The head unwinds most of the lean rather than being carried by it.
-    expect(pose.headPitch).toBeLessThan(0);
-    expect(Math.abs(pose.headPitch)).toBeLessThan(pose.leanPitch);
-
-    const left = childPose(walking(0.4, { turn: 1.6 }));
-    const right = childPose(walking(0.4, { turn: -1.6 }));
-    expect(left.headYaw).toBeGreaterThan(pose.headYaw);
-    expect(right.headYaw).toBeLessThan(pose.headYaw);
-    // And banks into the turn, the opposite way each time.
-    expect(Math.sign(left.leanRoll)).toBe(-Math.sign(right.leanRoll));
+  it("walks upright: no lean, no bank, and nothing rolling side to side", () => {
+    // The camera rides her, so a lean or a sway is the whole horizon moving.
+    for (const pose of [...cycle(), ...cycle({ turn: 1.6 }), ...cycle({ turn: -1.6 })]) {
+      expect(pose.leanPitch).toBe(0);
+      expect(pose.leanRoll).toBe(0);
+      expect(pose.sway).toBe(0);
+      // `-0` is what a roll of zero scaled by a negative comes out as.
+      expect(Math.abs(pose.headRoll)).toBe(0);
+    }
+    // Turning hard is no different: she looks into it and stays level.
+    const spun = childPose(walking(0, { turn: 40 }));
+    expect(spun.leanRoll).toBe(0);
+    expect(Math.abs(spun.headRoll)).toBe(0);
   });
 
-  it("holds the bank to a lean rather than a fall, however hard she turns", () => {
-    const spun = childPose(walking(0, { turn: 40 }));
-    expect(Math.abs(spun.leanRoll)).toBeLessThan(0.35);
-    expect(Math.abs(spun.headYaw)).toBeLessThan(0.5);
+  it("still looks into a turn, and still pitches in the air", () => {
+    const ahead = childPose(walking(0.4));
+    const left = childPose(walking(0.4, { turn: 1.6 }));
+    const right = childPose(walking(0.4, { turn: -1.6 }));
+    expect(left.headYaw).toBeGreaterThan(ahead.headYaw);
+    expect(right.headYaw).toBeLessThan(ahead.headYaw);
+    expect(Math.abs(childPose(walking(0, { turn: 40 })).headYaw)).toBeLessThan(0.5);
+
+    // A jump still has a lean in it; the ground never does.
+    const airborne = childPose(walking(0.4, { air: 1 }));
+    expect(airborne.leanPitch).toBeGreaterThan(0);
+    expect(airborne.headPitch).toBeLessThan(0);
+    expect(Math.abs(airborne.headPitch)).toBeLessThan(airborne.leanPitch);
   });
 
   it("tucks both knees and lifts both arms off the ground", () => {
