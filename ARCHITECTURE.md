@@ -53,6 +53,12 @@ Two rules keep it from becoming either a carpet or a deadlock. A **cap** holds t
 
 `chooseSpawn` is a pure function of the world (`spawnMaterials.ts`), which is why it is tested without a scene; `MaterialSpawner` is only the clock and the commit.
 
+### What a place arrives with
+
+A place's own treasure is the rarest thing in the weights table on purpose, so the reward for walking to a new place used to be able to be *nothing*: a village that had not got round to producing one yet. `chooseDebutSpawn` closes that. Opening a place puts one of the treasures only that place has into it, there and then, and it does so **whatever the cap says** — a guarantee a full world could veto would not be a guarantee. It lies there already settled rather than pushing itself up out of the snow, because the place is still rising around it.
+
+Being able to exceed the cap is why the ordinary spawner asks `hasWorldRoom` rather than counting free slots: the world can now be *above* its ceiling rather than exactly on it, and while it is, the clock keeps running and nothing is rolled — the same behaviour it has always had at the cap. The banked pressure is still spent the moment the child has carried enough away to come back under.
+
 ## Who a snow friend turns out to be
 
 Every combination of parts is a different character, and that is true **by construction** rather than by hashing and hoping. Each slot owns one piece of the identity:
@@ -94,7 +100,7 @@ The item will then spawn, appear in inventory, become selectable for compatible 
 1. Add the segment ID to `VillageSegmentId`, and its entry to `VILLAGE_SEGMENTS` — name, the traits that should prefer it, the route a friend walks, the gate it cuts, and the clearing the distant treeline must leave for it. The village square has four lanes out of it and they are all spoken for; a sixth place either takes the corner lane nobody is using or, more likely, hangs off a place that already exists.
 2. Add its own walls to `VILLAGE_WALLS`, owned by the segment so they arrive with it. A place reached through another one names that one in `requires` and cuts its gate in that segment's wall.
 3. Build its geometry in `src/world/village/expansions/`, out of `segmentKit.tsx`, and register the component in `VillageExpansions.tsx`.
-4. Add a spawn zone with its rest spots, and a treasure of its own that names the segment in `requiresSegment`.
+4. Add a spawn zone with its rest spots, and a treasure of its own that names the segment in `requiresSegment` — that treasure is also what the place hands out the moment it rises, so a place without one opens empty.
 
 5. Add it to the segment lists in `scripts/perf-census.mjs` and `scripts/perf-probe-harness.mjs`, so the census opens it too.
 
@@ -110,8 +116,6 @@ Three decisions exist because a phone has one thumb and no hover:
 - **The stick comes to the thumb.** `TouchControls.tsx` plants a floating joystick wherever a touch lands in the lower-left; `src/input/joystick.ts` holds the deadzone and response curve as pure functions, so the feel is unit-tested rather than eyeballed.
 - **The camera steers itself when it has to.** `src/rendering/cameraFraming.ts` keeps the framing maths pure: the shortest-arc turn used to swing the camera behind a thumb-steered child, and the screen-shape corrections that keep her a usable size on a phone. `FollowCamera.tsx` is the thin frame-loop adapter over it. Auto-align only engages for touch or self-steering, since keyboard players have a second hand and expect the camera to stay put.
 
-The player controller and model are intentionally separate: `src/player/Player.tsx` owns physics, interaction, and animation timing, while `src/player/ChildModel.tsx` owns the child’s layered geometry and named articulation points.
-
 **No component may mount a light.** Three.js keys shader programs on the number of lights in the scene, so mounting one recompiles every material there is — and when nothing shared a material, opening a new place used to recompile thousands of shaders inside one frame and stall for seconds. Lamps, ovens, braziers and gates *claim* from the fixed pool in [`src/rendering/lightPool.ts`](src/rendering/lightPool.ts) instead, and [`PointLightPool`](src/rendering/PointLightPool.tsx) lights the claims nearest the camera. `npm run perf:census` fails if the light count ever moves again.
 
 **No component may write a material in JSX.** The other half of the same problem: every `<meshStandardMaterial color="#eef4f9" roughness={1} />` is its own object with its own compiled program, and the same snow white was written well over a hundred times, so the world carried one material and one geometry per mesh. Surfaces and shapes come from [`src/rendering/sharedSurfaces.ts`](src/rendering/sharedSurfaces.ts) — `surfaces.standard({ color: "#eef4f9", roughness: 1 })` and `shapes.box(1, 2, 3)` hand back the same object every time they are asked for the same thing. The census has a ceiling on both counts.
@@ -123,3 +127,19 @@ There is one exception, and it is a sharp one: **a material that is animated has
 Folding a parent group's transform into a repeat is where this goes wrong quietly: an offset written in the group's own turned frame has to be turned back out, or the prop moves. That one has already bitten once — the pines' snow clumps.
 
 `src/rendering/GameCanvas.tsx` creates Three.js's asynchronous `WebGPURenderer` through React Three Fiber. The renderer uses WebGPU when available and its WebGL 2 backend otherwise. R3F is used as the scene composition layer; mutable frame work stays in small adapters such as `Player`, `FollowCamera`, and `SnowPersonActor`.
+
+## The child
+
+She is three files, and they are separate on purpose.
+
+[`Player.tsx`](src/player/Player.tsx) owns physics, interaction, and the clocks: how much of a walk she is doing, how hard she is turning, how far off the ground she is. All three are smoothed rather than switched, so starting, stopping and jumping are blends and never snaps. Her pace comes from the velocity Rapier actually resolved rather than from the stick, so walking into a wall stops the walk instead of running on the spot.
+
+[`childPose.ts`](src/player/childPose.ts) turns those into a pose, as a pure function of one phase angle. It is separate because the walk is arithmetic, and arithmetic can be tested: that each arm swings against the leg below it, that a knee never folds the wrong way and folds while the foot is being carried rather than while it takes her weight, that her hips rise twice a cycle, that her head stays level while her chest leans and turns to look into a turn, and that a hard turn banks rather than capsizes. What makes a body read as *walking* is mostly the parts that lag — the fold of a knee, shoulders turning against hips, a plait arriving a beat after the head it hangs off — and none of that is checkable by eye.
+
+[`ChildModel.tsx`](src/player/ChildModel.tsx) is her geometry and the rig `Player` turns. Three things about it are deliberate:
+
+- **She is built from nine unit shapes.** Every lump of her is the same sphere, capsule, band or ring at a different scale, so a hundred meshes cost nine geometry buffers between them — *fewer* than the forty-odd she carried when she was half as detailed.
+- **She is the only textured thing in the village.** Her wool, her fleece trim and her coat cloth carry a colour map *and* a normal map from [`proceduralTextures.ts`](src/rendering/proceduralTextures.ts), because the low sun catching one side of every stitch is the whole difference between a knitted hat and a blue ball — and she is the one object the camera is always near enough for it to matter. Both maps are drawn by one pass over the same canvas, so the ridges in the normals cannot drift away from the ridges in the colour.
+- **`collectJoints` resolves the rig once.** `getObjectByName` walks the whole subtree, and she has twenty joints on a hundred meshes.
+
+Every feature on her face sits *on* her skull rather than in it, and the numbers are what say which: the head is an ellipsoid 0.373 deep, so a nose written at 0.32 is inside her head and invisible. That one has already been made once.

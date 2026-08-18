@@ -231,10 +231,10 @@ frame.
 browser and fails if the light count moves, if a place adds too many objects in
 one commit, or if materials, geometries or shadow casters drift past their
 ceilings. [`perfProbe.ts`](../src/rendering/perfProbe.ts) is its dev-only,
-read-only half. The material ceiling is now 700 against an actual 539, and there
-is a geometry ceiling of 560 against 386 — both deliberately tight, because the
-mistake they exist to catch is somebody writing a material in JSX again, and a
-loose ceiling would let a hundred of them back in before it noticed.
+read-only half. The ceilings are deliberately tight — the mistake they exist to
+catch is somebody writing a material in JSX again, and a loose ceiling would let
+a hundred of them back in before it noticed. They were re-set when the readings
+were made repeatable; the current figures are at the end of this document.
 
 ### What three more places cost
 
@@ -314,9 +314,11 @@ above has the numbers. Every repeated prop is described as data in
 re-test it. Do that on real hardware, and after 3 and 4.
 
 **6. Finish the shadow pass.** The caster trim is part done and worth
-continuing: the treasures, the mugs and coals in the Hollow, the small stones and
-the child's own trim are still in the pass, and there are 2,130 things drawn into
-the shadow map every frame.
+continuing: the treasures, the mugs and coals in the Hollow and the small stones
+are still in the pass, and there are over 2,100 things drawn into the shadow map
+every frame. The child's own trim came out when she was rebuilt (below): her hem
+roll, hood rim, boot cuffs, pack flap and bedroll all cast into the shadow of the
+thing they trim, so none of them was ever visible.
 
 The other half — `shadowMap.autoUpdate = false`, with an explicit update when the
 world changes — is **blocked, not merely unstarted.** The sun is fixed, but the
@@ -340,7 +342,7 @@ optimisation in itself.
 | 7 | Trail per-frame waste | S | **Done** |
 | 8 | One rising driver | S | **Done** — ~170 frame callbacks removed |
 | 10 | Perf census | S | **Done** — `npm run perf:census`, plus two manual scripts |
-| 6 | Shadow casters | S | **Part done**; `autoUpdate` half blocked on blob shadows |
+| 6 | Shadow casters | S | **Part done** — the child's trim is out; treasures are the rest. `autoUpdate` half still blocked on blob shadows |
 | 5 | Batch the repeats | M | **Done and switched off** — measured worse; retry after 3 and 4, on hardware |
 | 3 | Compile during the walk | S | **Next**, and now the whole remaining reveal frame |
 | 4 | Tiered mounting | S | Falls out of 3 nearly for free |
@@ -384,3 +386,57 @@ as part of that change.
   is a textbook optimisation that measured 2–3× *worse* here, and the reason to
   believe that number is local to SwiftShader rather than true is exactly the
   reason to re-measure everything else.
+
+## The child, and what a close-up costs
+
+She is the one object the camera is always near, so she was rebuilt with a face
+that reads, a rig with elbows, knees and ankles in it, and cloth that has a
+weave. Her own subtree, counted before and after:
+
+| | before | after |
+| --- | --- | --- |
+| Meshes | 78 | 133 |
+| Unique materials | 33 | 35 |
+| Unique geometries | 47 | 10 |
+| Shadow casters | 48 | 39 |
+
+Seventy per cent more mesh for two more materials, a fifth of the geometries and
+fewer things in the shadow pass. Three things did that, and they are the ones to
+keep to when she is next touched:
+
+- **Nine unit shapes, scaled.** Every lump of her is the same unit sphere,
+  capsule, band or ring at a different scale. Distinct geometries are a count the
+  census asserts, and a model built out of forty hand-sized `sphere(0.145, 12, 8)`
+  calls spends forty of them on shapes nothing else will ever ask for.
+- **A palette, not a colour per mesh.** Her materials come from `sharedSurfaces`
+  like everything else, so five shades of berry dress thirty meshes.
+- **Only the big forms cast.** Head, hat, coat, hood, pack, limbs, mittens,
+  boots. A fleece cuff inside a boot's own shadow is a draw call for nothing —
+  that is the "child's own trim" of fix 6, and it is now done.
+
+What she *did* add is two texture fetches on the surfaces that carry cloth: a
+colour map and a normal map, on six materials. Normal maps are the one thing in
+the village that buys detail the geometry cannot — a knit stitch is a millimetre
+deep — and they are hers alone, because nothing further from the camera would
+repay the fetch. If a device ever needs quality steps (fix 9), dropping her
+`normalMap` is a cheap early one and costs nothing structural: the maps are built
+lazily by `proceduralTextures`, so a build that never asks for one never draws it.
+
+## The census counts the world, not the weather
+
+A census run takes minutes, and the village produces a treasure every few
+seconds for the whole of it, so what is lying in the snow when a reading is
+taken was a different number every run. It is not a small number either:
+**23 treasures measured 173 shadow casters, 124 materials and 81 geometries**
+between them — more noise than the ceilings have headroom, and enough to swamp
+the signal they exist for.
+
+So `perf-census.mjs` clears `worldMaterials` before every reading, the same way
+`perf-shots.mjs` clears them before every still. The counts it prints are the
+village and its places, they are the same twice, and the ceilings were re-set
+against them: 560 materials against 499, 380 geometries against 328, and 2,380
+shadow casters against 2,298 with every place open.
+
+The treasures' cost has not gone anywhere. It is bounded by `worldMaterialCap`
+(14, plus 3 a place, so 38 with everything open — about 285 shadow casters at
+the measured rate), and trimming it is the largest single item left in fix 6.

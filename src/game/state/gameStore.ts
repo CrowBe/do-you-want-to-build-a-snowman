@@ -12,7 +12,7 @@ import type {
   VillageSegmentState,
   WorldMaterial,
 } from "../types";
-import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
+import { chooseDebutSpawn, createMaterialSpawns } from "../../world/materials/spawnMaterials";
 import {
   canUseLoadout,
   derivePersonality,
@@ -23,6 +23,7 @@ import {
   getMaterial,
 } from "../../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { playerRuntime } from "../../player/playerRuntime";
 import { spawnRuntime } from "../../world/materials/spawnRuntime";
 import { trailRuntime } from "../../world/village/trailRuntime";
 
@@ -170,7 +171,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (definition.requires && !state.revealedSegments.some((segment) => segment.id === definition.requires)) {
       return false;
     }
+    // A place arrives with one of the treasures only it has. Where that goes is
+    // decided outside the store, in `chooseDebutSpawn`, for the same reason the
+    // drip spawner's choice is: the rule stays testable without a scene. It
+    // ignores the world cap on purpose — see `hasWorldRoom`, which is what
+    // holds the ordinary spawner back until the overflow has been carried away.
+    const debut = chooseDebutSpawn(
+      segmentId,
+      {
+        worldMaterials: state.worldMaterials,
+        playerPosition: [playerRuntime.position.x, playerRuntime.position.z],
+      },
+      Math.random,
+    );
     set({
+      worldMaterials: debut ? [...state.worldMaterials, debut] : state.worldMaterials,
       revealedSegments: [
         ...state.revealedSegments,
         { id: segmentId, revealedAt: Date.now(), revealedBySnowPersonId: snowPersonId },

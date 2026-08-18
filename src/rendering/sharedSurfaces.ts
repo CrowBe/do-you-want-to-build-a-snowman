@@ -113,6 +113,11 @@ const STANDARD_DEFAULTS = {
   toneMapped: true,
   side: FrontSide as Side,
   map: null as Texture | null,
+  /**
+   * Relief without geometry. The child's wool and cloth are the only surfaces
+   * near enough the camera to want it — see `proceduralTextures`.
+   */
+  normalMap: null as Texture | null,
 };
 
 const BASIC_DEFAULTS = {
