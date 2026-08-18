@@ -2,7 +2,9 @@
 
 A small mobile-first winter exploration game built with TypeScript, Vite, React Three Fiber, Three.js WebGPU, Zustand, and Rapier.
 
-Collect treasures, shape a snow friend one layer at a time, and add parts whenever you find them. Each completed friend walks to a village edge and reveals an authored expansion chosen from their personality traits.
+Collect treasures, shape a snow friend one layer at a time, and add parts whenever you find them. Every combination of parts is a different friend — their name, their title and the way they were rolled all come from what you built them out of — and each finished one walks off to open one of eight authored places, chosen by the traits their parts carry.
+
+The village keeps producing treasures while you play, so running out of arms is a wait rather than a dead end. Decorations are the rare ones, and mostly they are somewhere you have not been yet.
 
 ```bash
 npm install

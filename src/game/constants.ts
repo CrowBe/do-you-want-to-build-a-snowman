@@ -142,9 +142,9 @@ export const MATERIAL_SPAWN_WEIGHTS = {
  * than a run of bad luck the player has to sit through, and a lucky one cannot
  * carpet the village — that is what the cap is for.
  */
-export const MATERIAL_SPAWN_TICK_SECONDS = 4;
-export const MATERIAL_SPAWN_BASE_CHANCE = 0.16;
-export const MATERIAL_SPAWN_CHANCE_STEP = 0.11;
+export const MATERIAL_SPAWN_TICK_SECONDS = 3.5;
+export const MATERIAL_SPAWN_BASE_CHANCE = 0.2;
+export const MATERIAL_SPAWN_CHANCE_STEP = 0.12;
 /**
  * How many treasures may be lying about at once. The cap holds until the child
  * picks something up, which is what turns "wait for more" into "go and collect".

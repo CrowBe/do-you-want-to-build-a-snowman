@@ -236,6 +236,27 @@ is a geometry ceiling of 560 against 386 — both deliberately tight, because th
 mistake they exist to catch is somebody writing a material in JSX again, and a
 loose ceiling would let a hundred of them back in before it noticed.
 
+### What three more places cost
+
+The world is eight places now rather than five. Everything above still holds —
+the point of the census is that it kept holding while the world grew by 60%:
+
+| State | Objects | Unique materials | Unique geometries | Lights | Shadow casters |
+| --- | --- | --- | --- | --- | --- |
+| Village only | 1,749 | 234 | 187 | 17 | 1,006 |
+| + the original five places | 3,315 | 480 | 358 | 17 | 1,971 |
+| + Snowdrop Orchard | 3,580 | 516 | 381 | 17 | 2,145 |
+| + Candlewick Workshop | 3,815 | 547 | 398 | 17 | 2,264 |
+| + Sugarloaf Slopes | 4,078 | 572 | 413 | 17 | 2,389 |
+
+The light count did not move, which is the assertion that matters. Materials
+grew by 92 for three places — each new place is largely the shared kit, and what
+it adds is its own colours. The shadow ceiling went from 2,200 to 2,500: the
+five-place world cost 394 casters per place and the eight-place world costs 298,
+so the ceiling followed the world rather than the appetite. The new places cast
+from their trunks, crowns and platforms and not from their apples, ribbon reels
+or marker flags.
+
 Two scripts alongside it are the manual half, for the things a ceiling cannot
 assert:
 
