@@ -7,12 +7,15 @@ import {
   PLAYER_START_POSITION,
 } from "../../game/constants";
 import type { SpawnZoneId } from "../../game/types";
-import { MATERIAL_DEFINITIONS } from "../../snowpeople/materials/materialDefinitions";
+import { MATERIAL_BY_ID, MATERIAL_DEFINITIONS } from "../../snowpeople/materials/materialDefinitions";
+import { SEGMENT_IDS } from "../village/segmentDefinitions";
 import { createSnowDrifts } from "../village/VillageGround";
 import {
+  chooseDebutSpawn,
   chooseSpawn,
   createMaterialSpawns,
   createRandom,
+  hasWorldRoom,
   unmetSlots,
   worldMaterialCap,
 } from "./spawnMaterials";
@@ -200,5 +203,78 @@ describe("what the village produces next", () => {
 
   it("raises the ceiling as the village grows", () => {
     expect(worldMaterialCap(0)).toBeLessThan(worldMaterialCap(5));
+  });
+
+  it("stays shut while the world is over its cap, not merely level with it", () => {
+    const cap = worldMaterialCap(1);
+    expect(hasWorldRoom(cap - 1, 1)).toBe(true);
+    expect(hasWorldRoom(cap, 1)).toBe(false);
+    // A debut treasure can push the count past the ceiling; the spawner has to
+    // wait out the whole overflow rather than resuming the moment it is not
+    // exactly at the cap.
+    expect(hasWorldRoom(cap + 3, 1)).toBe(false);
+  });
+});
+
+describe("the treasure a place arrives with", () => {
+  const nowhere = { worldMaterials: [], playerPosition: [0, 0] as const };
+
+  it("puts out something only that place has, in that place", () => {
+    const random = createRandom(21);
+    for (const segmentId of SEGMENT_IDS) {
+      const debut = chooseDebutSpawn(segmentId, nowhere, random);
+      const definition = MATERIAL_BY_ID.get(debut!.definitionId)!;
+      expect(definition.requiresSegment, segmentId).toBe(segmentId);
+      const spots = REST_SPOTS[definition.spawnZone].map((spot) => `${spot.x},${spot.z}`);
+      expect(spots).toContain(`${debut!.position[0]},${debut!.position[2]}`);
+    }
+  });
+
+  it("lies there already settled, the way the opening kit does", () => {
+    // The place is still rising: a treasure pushing itself up out of ground that
+    // is itself arriving reads as a spawner, not as something left behind.
+    expect(chooseDebutSpawn("woodland-glade", nowhere, createRandom(2))!.arrivedAt).toBeUndefined();
+  });
+
+  it("arrives however full the world is, because a guarantee a cap can veto is not one", () => {
+    const stuffed = Object.values(REST_SPOTS)
+      .flat()
+      .filter((spot) => !REST_SPOTS.woodlandGlade.includes(spot))
+      .map((spot, index) => ({
+        instanceId: `taken-${index}`,
+        definitionId: "carrot",
+        position: [spot.x, restSpotHeight(spot), spot.z] as [number, number, number],
+        rotation: 0,
+        surface: spot.surface,
+      }));
+    expect(hasWorldRoom(stuffed.length, 1)).toBe(false);
+    const debut = chooseDebutSpawn("woodland-glade", { ...nowhere, worldMaterials: stuffed }, createRandom(4));
+    expect(debut?.definitionId).toBe("winterFlowers");
+  });
+
+  it("never doubles up on a spot that already has something on it", () => {
+    const random = createRandom(31);
+    const worldMaterials = [...createMaterialSpawns()];
+    for (const segmentId of SEGMENT_IDS) {
+      const debut = chooseDebutSpawn(segmentId, { ...nowhere, worldMaterials }, random)!;
+      const taken = worldMaterials.map((item) => `${item.position[0]},${item.position[2]}`);
+      expect(taken).not.toContain(`${debut.position[0]},${debut.position[2]}`);
+      worldMaterials.push(debut);
+    }
+  });
+
+  it("keeps out of the child's lap where it can, and still puts one out where it cannot", () => {
+    // Standing in the middle of the glade: every spot in it is inside the
+    // clearance, so the rule bends to the furthest one rather than skipping.
+    const middle = REST_SPOTS.woodlandGlade[0];
+    const debut = chooseDebutSpawn(
+      "woodland-glade",
+      { worldMaterials: [], playerPosition: [middle.x, middle.z] },
+      createRandom(8),
+    )!;
+    expect(debut.definitionId).toBe("winterFlowers");
+    const others = REST_SPOTS.woodlandGlade.map((spot) => Math.hypot(spot.x - middle.x, spot.z - middle.z));
+    const reach = Math.hypot(debut.position[0] - middle.x, debut.position[2] - middle.z);
+    expect(reach).toBeCloseTo(Math.max(...others));
   });
 });

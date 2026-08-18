@@ -94,6 +94,19 @@ export const createMaterialSpawns = (): WorldMaterial[] => {
 export const worldMaterialCap = (openPlaces: number) =>
   MATERIAL_WORLD_CAP + openPlaces * MATERIAL_WORLD_CAP_PER_PLACE;
 
+/**
+ * Whether the village may put another treasure down.
+ *
+ * The count is compared against the cap rather than checked for equality with
+ * it, because a place's debut treasure (below) is forced out whatever the cap
+ * says — so the world can sit *above* its ceiling rather than exactly on it.
+ * That one comparison is the whole of handling the overflow: the drip spawner
+ * stays quiet, banking its pressure, until the child has carried enough away
+ * for the count to come back under, and then carries on as before.
+ */
+export const hasWorldRoom = (worldMaterialCount: number, openPlaces: number) =>
+  worldMaterialCount < worldMaterialCap(openPlaces);
+
 /** What a finished snow friend needs, per slot. Two arms, one of everything else. */
 const SLOT_DEMAND: Record<MaterialSlot, number> = {
   nose: 1,
@@ -177,4 +190,81 @@ export const chooseSpawn = (context: SpawnContext, random: () => number): WorldM
   const spot = chosen.spots[Math.floor(random() * chosen.spots.length)];
 
   return restingAt(chosen.definition, spot, random, Date.now());
+};
+
+/**
+ * The treasures that belong to one place — the ones whose `requiresSegment`
+ * names it, and which therefore cannot exist anywhere until it has risen.
+ */
+const treasuresOf = (segmentId: VillageSegmentId) =>
+  MATERIAL_DEFINITIONS.filter((definition) => definition.requiresSegment === segmentId);
+
+export interface DebutContext {
+  worldMaterials: readonly WorldMaterial[];
+  /** Where the child is standing, so a debut treasure prefers not to land in her lap. */
+  playerPosition: readonly [number, number];
+}
+
+/**
+ * The treasure a place brings with it, put out the moment it rises.
+ *
+ * Walking to a new place used to be able to end in nothing: its own treasure is
+ * the rarest thing in the weights table on purpose, so the reward for a journey
+ * could be a village that had not got round to producing one yet. A place now
+ * arrives with at least one of the things only it has, and it arrives
+ * **whatever the cap says** — a guarantee that a full world could veto would not
+ * be a guarantee. `hasWorldRoom` above is what keeps that honest afterwards.
+ *
+ * The child's position is a preference here rather than the hard rule it is for
+ * the drip spawner: if she is standing in the middle of the only free corner of
+ * a brand-new place, putting the treasure at the far end of it is better than
+ * skipping it. Returns `null` only for a place that has nothing of its own, or
+ * whose every spot is somehow already taken.
+ */
+export const chooseDebutSpawn = (
+  segmentId: VillageSegmentId,
+  context: DebutContext,
+  random: () => number,
+): WorldMaterial | null => {
+  const occupied = new Set(
+    context.worldMaterials.map((item) => `${item.position[0]},${item.position[2]}`),
+  );
+  const [playerX, playerZ] = context.playerPosition;
+
+  const candidates: { definition: MaterialDefinition; spots: RestSpot[]; weight: number }[] = [];
+  let total = 0;
+
+  for (const definition of treasuresOf(segmentId)) {
+    const free = REST_SPOTS[definition.spawnZone].filter(
+      (spot) => !occupied.has(`${spot.x},${spot.z}`),
+    );
+    if (!free.length) continue;
+    // Weighted the same way the drip spawner weighs them, so a place with two
+    // treasures of its own debuts the rarer one about as often as it is rare.
+    const weight = Math.max(spawnWeight(definition, new Set()), 0.0001);
+    candidates.push({ definition, spots: free, weight });
+    total += weight;
+  }
+
+  if (!candidates.length) return null;
+
+  let roll = random() * total;
+  const chosen = candidates.find((candidate) => (roll -= candidate.weight) < 0) ?? candidates.at(-1)!;
+
+  const clear = chosen.spots.filter(
+    (spot) => Math.hypot(spot.x - playerX, spot.z - playerZ) > MATERIAL_SPAWN_CLEARANCE,
+  );
+  const spot = clear.length
+    ? clear[Math.floor(random() * clear.length)]
+    // Nothing far enough away: the furthest spot there is beats no treasure.
+    : chosen.spots.reduce((furthest, candidate) =>
+      Math.hypot(candidate.x - playerX, candidate.z - playerZ) >
+      Math.hypot(furthest.x - playerX, furthest.z - playerZ)
+        ? candidate
+        : furthest);
+
+  // No `arrivedAt`: the place rises with the treasure already lying in it, the
+  // way the opening kit lies in the village, rather than pushing itself up out
+  // of ground that is itself still arriving.
+  return restingAt(chosen.definition, spot, random);
 };

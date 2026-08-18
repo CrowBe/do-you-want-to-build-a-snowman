@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useGameStore } from "../../game/state/gameStore";
 import { playerRuntime } from "../../player/playerRuntime";
-import { chooseSpawn, worldMaterialCap } from "./spawnMaterials";
+import { chooseSpawn, hasWorldRoom } from "./spawnMaterials";
 import { spawnRuntime } from "./spawnRuntime";
 
 /**
@@ -20,8 +20,12 @@ export function MaterialSpawner() {
     const state = useGameStore.getState();
     if (state.mode !== "exploring") return;
 
-    const cap = worldMaterialCap(state.revealedSegments.length);
-    const wants = spawnRuntime.advance(delta, state.worldMaterials.length < cap, Math.random);
+    // A place's debut treasure can push the world over its cap, so "is there
+    // room" is a comparison rather than a count of free slots: while the world
+    // is over, the clock keeps running and nothing is rolled, exactly as it
+    // behaves at the cap.
+    const room = hasWorldRoom(state.worldMaterials.length, state.revealedSegments.length);
+    const wants = spawnRuntime.advance(delta, room, Math.random);
     if (!wants) return;
 
     const material = chooseSpawn(

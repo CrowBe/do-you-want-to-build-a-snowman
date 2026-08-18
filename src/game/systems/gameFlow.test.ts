@@ -8,7 +8,8 @@ import {
   MATERIAL_DEFINITIONS,
 } from "../../snowpeople/materials/materialDefinitions";
 import { derivePersonality } from "../../snowpeople/building/construction";
-import { SEGMENT_IDS } from "../../world/village/segmentDefinitions";
+import { SEGMENT_IDS, VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { hasWorldRoom, worldMaterialCap } from "../../world/materials/spawnMaterials";
 
 const woodlandLoadout: SnowPersonLoadout = {
   nose: "pineCone",
@@ -166,6 +167,45 @@ describe("incremental snow-person construction", () => {
     const [x, , z] = snowPerson.personality.destination;
     expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(WORLD_HALF_SIZE);
     expect(useGameStore.getState().toast).toContain("village square");
+  });
+
+  it("hands a place's own treasure out with the place, even over the world cap", () => {
+    // A journey that ends in a village which had not got round to producing the
+    // one thing that place has is the failure this exists to stop.
+    const cap = worldMaterialCap(0);
+    useGameStore.setState({
+      worldMaterials: Array.from({ length: cap + 4 }, (_, index) => ({
+        instanceId: `filler-${index}`,
+        definitionId: "carrot",
+        position: [40 + index, 0, 40] as [number, number, number],
+        rotation: 0,
+        surface: "snow" as const,
+      })),
+    });
+
+    expect(useGameStore.getState().revealVillageSegment("woodland-glade", "snowperson-1")).toBe(true);
+    const glade = useGameStore.getState().worldMaterials.filter((item) => item.definitionId === "winterFlowers");
+    expect(glade).toHaveLength(1);
+    // And the ordinary spawner stays shut until the overflow has been walked off.
+    const state = useGameStore.getState();
+    expect(hasWorldRoom(state.worldMaterials.length, state.revealedSegments.length)).toBe(false);
+  });
+
+  it("gives every place something of its own to arrive with", () => {
+    // Opened in dependency order, so nothing is refused for standing behind a
+    // place that has not risen.
+    for (const segmentId of SEGMENT_IDS) {
+      const definition = VILLAGE_SEGMENTS[segmentId];
+      if (definition.requires) {
+        expect(useGameStore.getState().revealedSegments.map((segment) => segment.id))
+          .toContain(definition.requires);
+      }
+      expect(useGameStore.getState().revealVillageSegment(segmentId, `snowperson-${segmentId}`)).toBe(true);
+      const own = useGameStore.getState().worldMaterials.filter(
+        (item) => MATERIAL_BY_ID.get(item.definitionId)!.requiresSegment === segmentId,
+      );
+      expect(own.length, segmentId).toBeGreaterThanOrEqual(1);
+    }
   });
 
   it("will not raise a place before the one it is reached through", () => {

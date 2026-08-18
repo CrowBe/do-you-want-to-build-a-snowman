@@ -1,4 +1,10 @@
-import { CanvasTexture, ClampToEdgeWrapping, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
+import {
+  CanvasTexture,
+  ClampToEdgeWrapping,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from "three";
 import { BUILD_SITE_POSITION, WORLD_HALF_SIZE } from "../game/constants";
 
 /**
@@ -306,4 +312,208 @@ export function getFlakeTexture() {
   flakeTexture = new CanvasTexture(canvas);
   flakeTexture.colorSpace = SRGBColorSpace;
   return flakeTexture;
+}
+
+/**
+ * Tangent-space normals derived from a greyscale height field.
+ *
+ * The child's wool, fleece and coat cloth are the only surfaces in the village
+ * close enough to the camera for their *weave* to read, and a colour map alone
+ * cannot give a knit its relief: what sells chunky wool is the low winter sun
+ * catching one side of every stitch. Sobel over the height canvas is enough,
+ * and it keeps the two maps honest — the ridges in the normals cannot drift
+ * away from the ridges in the colour, because both are drawn by one pass.
+ *
+ * Normal maps are data rather than colour, so they deliberately stay in the
+ * default (linear) colour space.
+ */
+function normalFromHeight(source: HTMLCanvasElement, strength: number) {
+  const size = source.width;
+  const height = source.getContext("2d")!.getImageData(0, 0, size, size).data;
+  const { canvas, context } = createCanvas(size, size);
+  const image = context.createImageData(size, size);
+  // Wrapped sampling, so the seam of a tiling texture is as smooth as its middle.
+  const at = (x: number, y: number) =>
+    height[((((y % size) + size) % size) * size + (((x % size) + size) % size)) * 4] / 255;
+
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+      // Canvas y runs down and the texture is flipped on upload, so the green
+      // channel takes the gradient as-is to end up pointing up in tangent space.
+      const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+      const length = Math.hypot(dx, dy, 1);
+      const index = (y * size + x) * 4;
+      image.data[index] = (-dx / length) * 127.5 + 127.5;
+      image.data[index + 1] = (dy / length) * 127.5 + 127.5;
+      image.data[index + 2] = (1 / length) * 127.5 + 127.5;
+      image.data[index + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** A colour map and the normals that go with it, for one cloth. */
+export interface ClothSurface {
+  map: CanvasTexture;
+  normalMap: CanvasTexture;
+}
+
+/**
+ * Cloth is drawn twice: once in colour, once as height.
+ *
+ * The colour pass is deliberately near-white — a material's own colour is
+ * multiplied through it, so one knit serves a berry hat, a gold scarf and a
+ * cream mitten without three textures or three shaders.
+ */
+function cloth(size: number, strength: number, draw: (
+  context: CanvasRenderingContext2D,
+  ink: (light: number) => string,
+) => void): ClothSurface {
+  const colour = createCanvas(size, size);
+  // Shading in the colour pass stays shallow: deep grooves painted into albedo
+  // read as dirt under a bright sun, where the same grooves in the normals read
+  // as depth.
+  draw(colour.context, (light) => {
+    const value = Math.round(190 + light * 65);
+    return `rgb(${value},${value},${value})`;
+  });
+  const relief = createCanvas(size, size);
+  draw(relief.context, (light) => {
+    const value = Math.round(128 + light * 127);
+    return `rgb(${value},${value},${value})`;
+  });
+
+  const map = new CanvasTexture(colour.canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = RepeatWrapping;
+  map.wrapT = RepeatWrapping;
+  map.anisotropy = 4;
+  return { map, normalMap: normalFromHeight(relief.canvas, strength) };
+}
+
+const knitSurfaces = new Map<number, ClothSurface>();
+
+/**
+ * Chunky knitted wool: rows of offset stitches, each a ridge with a groove
+ * either side of it.
+ *
+ * `stitches` is how many rows fit across the whole of a surface's UVs, so a
+ * bobble hat asks for more of them than a scarf tail does and the stitch stays
+ * roughly one size across the whole outfit. Every stitch is drawn at its
+ * wrapped copies as well, so the tile has no seam.
+ */
+export function getKnitSurface(stitches = 12) {
+  const cached = knitSurfaces.get(stitches);
+  if (cached) return cached;
+
+  const size = 256;
+  const cell = size / stitches;
+  const surface = cloth(size, 2.6, (context, ink) => {
+    context.fillStyle = ink(-0.35);
+    context.fillRect(0, 0, size, size);
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    const stitch = (x: number, y: number) => {
+      // The raised loop.
+      context.lineWidth = cell * 0.44;
+      context.strokeStyle = ink(0.85);
+      context.beginPath();
+      context.moveTo(x - cell * 0.34, y + cell * 0.86);
+      context.quadraticCurveTo(x, y - cell * 0.16, x + cell * 0.34, y + cell * 0.86);
+      context.stroke();
+      // The shadowed dip where it passes under the row above.
+      context.lineWidth = cell * 0.16;
+      context.strokeStyle = ink(-0.7);
+      context.beginPath();
+      context.moveTo(x - cell * 0.5, y + cell * 0.96);
+      context.quadraticCurveTo(x, y + cell * 0.12, x + cell * 0.5, y + cell * 0.96);
+      context.stroke();
+    };
+
+    for (let row = -1; row <= stitches; row += 1) {
+      for (let column = -1; column <= stitches; column += 1) {
+        stitch((column + (row % 2 ? 0.5 : 0)) * cell + cell * 0.5, row * cell);
+      }
+    }
+  });
+
+  knitSurfaces.set(stitches, surface);
+  return surface;
+}
+
+let fleeceSurface: ClothSurface | null = null;
+
+/**
+ * Fleece: the fur trim on a hood, a cuff, a boot top. Short strokes at every
+ * angle, dense enough that no single one of them is legible.
+ */
+export function getFleeceSurface() {
+  if (fleeceSurface) return fleeceSurface;
+
+  const size = 256;
+  fleeceSurface = cloth(size, 1.9, (context, ink) => {
+    context.fillStyle = ink(-0.1);
+    context.fillRect(0, 0, size, size);
+    context.lineCap = "round";
+    const random = mulberry32(90210);
+    for (let index = 0; index < 1400; index += 1) {
+      const x = random() * size;
+      const y = random() * size;
+      const angle = random() * Math.PI * 2;
+      const length = 4 + random() * 9;
+      context.lineWidth = 1.4 + random() * 2.2;
+      context.strokeStyle = ink(random() > 0.42 ? 0.5 + random() * 0.5 : -0.55 - random() * 0.4);
+      context.beginPath();
+      context.moveTo(x, y);
+      // Drawn across the wrap as well, so a strand never stops at the seam.
+      context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+      context.stroke();
+    }
+  });
+  return fleeceSurface;
+}
+
+let weaveSurface: ClothSurface | null = null;
+
+/**
+ * Coat and trouser cloth: a fine twill, plus the faint irregularity of
+ * something that has been worn and snowed on. Much shallower than the knit —
+ * this one is meant to stop a large panel reading as painted plastic, not to be
+ * noticed on its own.
+ */
+export function getWeaveSurface() {
+  if (weaveSurface) return weaveSurface;
+
+  const size = 256;
+  weaveSurface = cloth(size, 0.4, (context, ink) => {
+    context.fillStyle = ink(0.1);
+    context.fillRect(0, 0, size, size);
+    context.lineWidth = 1;
+    // Faint, and faint on purpose: a twill you can pick out at a glance is a
+    // pinstripe suit. This one is only here to stop a large flat panel of coat
+    // reading as moulded plastic.
+    for (let offset = -size; offset < size * 2; offset += 7) {
+      context.strokeStyle = ink(offset % 14 === 0 ? 0.2 : -0.18);
+      context.beginPath();
+      context.moveTo(offset, 0);
+      context.lineTo(offset + size, size);
+      context.stroke();
+    }
+    const random = mulberry32(4242);
+    for (let index = 0; index < 900; index += 1) {
+      context.globalAlpha = 0.1 + random() * 0.12;
+      context.fillStyle = ink(random() > 0.5 ? 0.5 : -0.5);
+      context.fillRect(random() * size, random() * size, 1 + random() * 2, 1 + random() * 2);
+    }
+    context.globalAlpha = 1;
+  });
+  return weaveSurface;
 }
