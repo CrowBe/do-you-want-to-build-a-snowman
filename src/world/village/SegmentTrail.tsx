@@ -439,8 +439,10 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
       <TrailGate segment={segment} at={trail.gateAt} frontier={frontier} />
       <TrailSparkles samples={trail.samples} frontier={frontier} color={segment.glow} />
 
-      {/* Ground the child can actually stand on, laid one leg at a time so she
-          can follow the friend out but never walk on a path that is not there. */}
+      {/* The lane's own ground, laid one leg at a time behind the friend. The
+          world floor already reaches this far, so this is no longer what stops
+          her falling out of the world — it is the packed surface of the path
+          itself, with the friction that goes with it. */}
       <RigidBody type="fixed" colliders={false}>
         {trail.steps.slice(0, openSteps).map((step, index) => (
           <CuboidCollider

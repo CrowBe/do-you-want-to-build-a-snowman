@@ -18,7 +18,7 @@ Pure gameplay rules live in focused modules:
 - [`src/snowpeople/building/identity.ts`](src/snowpeople/building/identity.ts) turns a loadout into the friend it makes: their name, their title, and the signature that says how they were rolled and what their face does.
 - [`src/snowpeople/building/construction.ts`](src/snowpeople/building/construction.ts) validates a loadout and derives a snow person's personality, animation values, route, and capabilities.
 - [`src/world/village/segmentDefinitions.ts`](src/world/village/segmentDefinitions.ts) holds the segment, wall and gate tables, and scores a completed friend's traits against the places they could still open.
-- [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path, its walkable stretches, and its length.
+- [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and reads back off the same tables the room each place occupies — which is what "where is she allowed to be" means, and what the boundary is tested against. [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path, its walkable stretches, and its length.
 
 React components call these rules and render their results. Per-frame transient values (physics handles, character stride, camera interpolation) stay in refs instead of causing React renders.
 
@@ -31,13 +31,22 @@ The compact hand-authored village is in [`src/world/village`](src/world/village)
 There are eight authored places beyond the starting village, and reaching one is a journey rather than a cut. Five hang off the village's own boundary; three hang off another place, so the map unfolds in layers rather than spraying out from one hub — and the sledding run is two layers out, past the glade and the overlook both. When a friend is finished:
 
 1. `segmentDefinitions.ts` picks where they go. A place is out of the running if it is already open, if another friend is already walking to it, or if the place it hangs off has not risen yet. With nothing left, the friend takes a spot around the square and `segmentId` is `null` — nobody is ever sent to a door that is already open.
-2. The gate in the boundary wall opens **immediately**, not on arrival, so the child can follow.
-3. The friend walks the segment's hand-authored `route`, and [`SegmentTrail.tsx`](src/world/village/SegmentTrail.tsx) opens a path behind them against the same line: packed snow pressing flat, banks parting either side, lanterns catching light as the frontier passes, and the walkable ground itself arriving one leg at a time so nobody outruns the path.
+2. The gate in the boundary wall opens **immediately**, not on arrival, so the child can follow — and the walls of the place being opened go up on the same beat. A doorway into a place whose own walls have not arrived yet is a hole in the boundary, and what is through it is open snowfield to the horizon.
+3. The friend walks the segment's hand-authored `route`, and [`SegmentTrail.tsx`](src/world/village/SegmentTrail.tsx) opens a path behind them against the same line: packed snow pressing flat, banks parting either side, lanterns catching light as the frontier passes, and the packed surface of the path arriving one leg at a time behind them.
 4. On arrival the place rises out of the snow, piece by piece, out of the shared kit in [`segmentKit.tsx`](src/world/village/segmentKit.tsx).
 
 `Starfall Overlook` is reached through the Whispering Glade rather than from the village, which is what `requires` and `trailFrom` exist for: its doorway is cut in the glade's far wall, and its path is only drawn from where the glade's path ended. `Candlewick Workshop` hangs off the market the same way, and `Sugarloaf Slopes` off the overlook — so its walk is village, glade, ridge, run.
 
 `trailPath.test.ts` guards the placement invariants that are easy to break by hand: every authored route stays a path's width clear of every cottage, pine, lamp post and fence; every route passes through the doorway it opens; and its walkable stretches cover the whole of it.
+
+## Where the child may go
+
+Two rules, and between them they say everything about the edges of the world:
+
+- **There is floor everywhere.** One collider, `WORLD_FLOOR_HALF_SIZE` across, reaching past the furthest place there is. The village square used to be the only ground and each place brought its own slab, which left the snow around and between them looking walkable and being nothing at all — a slab that stopped 40cm short of its own wall was a hole, and following a friend out of a gate before their place had risen dropped the child out of the world entirely.
+- **Walls decide the rest.** Every room is closed: the village by its four sides, each place by the three walls it owns plus the wall it hangs off, with the doorway cut where a gate says.
+
+Neither rule can be eyeballed from a table of numbers, so `boundaries.test.ts` checks them the way a player would find the gap — it floods the world from where the child starts and looks at where the water reaches, for an untouched village, for each place while a friend is still walking to it, and for the finished world. Anywhere the flood arrives that no room contains is a way out; anywhere a place's route ends that it cannot reach is a door that never opened. The child is a point in that test and the walls are their true size, which is the most generous reading there is: what a point cannot slip through, a body half a metre across certainly cannot.
 
 All collectible content is defined in [`src/snowpeople/materials/materialDefinitions.ts`](src/snowpeople/materials/materialDefinitions.ts). A definition declares its compatible slot, display/model variant, colours, traits, spawn zone, and optional segment requirement. World pickups and snow-person construction both consume the same definitions.
 
@@ -104,7 +113,7 @@ The item will then spawn, appear in inventory, become selectable for compatible 
 
 5. Add it to the segment lists in `scripts/perf-census.mjs` and `scripts/perf-probe-harness.mjs`, so the census opens it too.
 
-Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived from the tables. `trailPath.test.ts` and `boundaries.test.ts` will fail if the new route runs through a cottage or the new gate misses its wall, and `segmentDefinitions.test.ts` will fail if a place-behind-a-place lays its trail over the one it is reached along, or if its own treasure rests outside it.
+Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived from the tables. `trailPath.test.ts` and `boundaries.test.ts` will fail if the new route runs through a cottage, if the new gate misses its wall, or if the new room does not actually close — a wall that stops short of the corner it was meant to meet is a way out into the snowfield, and the flood in `boundaries.test.ts` is what finds it, and `segmentDefinitions.test.ts` will fail if a place-behind-a-place lays its trail over the one it is reached along, or if its own treasure rests outside it.
 
 ## Input and rendering decisions
 
@@ -134,7 +143,9 @@ She is three files, and they are separate on purpose.
 
 [`Player.tsx`](src/player/Player.tsx) owns physics, interaction, and the clocks: how much of a walk she is doing, how hard she is turning, how far off the ground she is. All three are smoothed rather than switched, so starting, stopping and jumping are blends and never snaps. Her pace comes from the velocity Rapier actually resolved rather than from the stick, so walking into a wall stops the walk instead of running on the spot.
 
-[`childPose.ts`](src/player/childPose.ts) turns those into a pose, as a pure function of one phase angle. It is separate because the walk is arithmetic, and arithmetic can be tested: that each arm swings against the leg below it, that a knee never folds the wrong way and folds while the foot is being carried rather than while it takes her weight, that her hips rise twice a cycle, that her head stays level while her chest leans and turns to look into a turn, and that a hard turn banks rather than capsizes. What makes a body read as *walking* is mostly the parts that lag — the fold of a knee, shoulders turning against hips, a plait arriving a beat after the head it hangs off — and none of that is checkable by eye.
+[`childPose.ts`](src/player/childPose.ts) turns those into a pose, as a pure function of one phase angle. It is separate because the walk is arithmetic, and arithmetic can be tested: that each arm swings against the leg below it, that a knee never folds the wrong way and folds while the foot is being carried rather than while it takes her weight, that her hips rise twice a cycle, and that she looks into a turn. What makes a body read as *walking* is mostly the parts that lag — the fold of a knee, shoulders turning against hips, a plait arriving a beat after the head it hangs off — and none of that is checkable by eye.
+
+The one thing the walk deliberately does *not* have is lean. She used to pitch forward into a walk, bank into every turn, and roll side to side with the stride, which is right for a character you watch and wrong for one the camera rides: the chase camera holds her in the middle of the frame, so her lean is the village tilting and her sway is the whole horizon rocking. On the ground she now stays upright and travels straight; the only pitch left in her is the one a jump has, and the tests hold her there.
 
 [`ChildModel.tsx`](src/player/ChildModel.tsx) is her geometry and the rig `Player` turns. Three things about it are deliberate:
 
@@ -142,4 +153,4 @@ She is three files, and they are separate on purpose.
 - **She is the only textured thing in the village.** Her wool, her fleece trim and her coat cloth carry a colour map *and* a normal map from [`proceduralTextures.ts`](src/rendering/proceduralTextures.ts), because the low sun catching one side of every stitch is the whole difference between a knitted hat and a blue ball — and she is the one object the camera is always near enough for it to matter. Both maps are drawn by one pass over the same canvas, so the ridges in the normals cannot drift away from the ridges in the colour.
 - **`collectJoints` resolves the rig once.** `getObjectByName` walks the whole subtree, and she has twenty joints on a hundred meshes.
 
-Every feature on her face sits *on* her skull rather than in it, and the numbers are what say which: the head is an ellipsoid 0.373 deep, so a nose written at 0.32 is inside her head and invisible. That one has already been made once.
+Every feature on her face sits *on* her skull rather than in it, and the numbers are what say which: the head is an ellipsoid 0.373 deep, so a nose written at 0.32 is inside her head and invisible. That one has already been made once. Those numbers are also why the head is resized by scaling the whole `head` joint — `HEAD_SCALE` — rather than by moving `HEAD_RADIUS`: the face, the hair, the plaits and the hat are all measured off that radius in a hundred places, and scaling the joint takes them all down together while leaving the neck where it is.

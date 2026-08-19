@@ -68,6 +68,17 @@ export const CAMERA_AUTO_ALIGN_DELAY = 1.1;
 export const CAMERA_AUTO_ALIGN_RATE = 1.7;
 
 export const WORLD_HALF_SIZE = 14;
+/**
+ * Half-size of the floor the whole world stands on.
+ *
+ * The village square used to be the only solid ground, and every place opened
+ * since brought its own slab — which left the snow between and around them
+ * looking walkable and being nothing at all: a friend setting off opened a gate
+ * in the boundary, and a child who followed them out and stepped off the path
+ * fell out of the world. The floor now reaches past the furthest place there
+ * is, and where she may actually go is decided by the boundary walls alone.
+ */
+export const WORLD_FLOOR_HALF_SIZE = 32;
 
 /**
  * How many point lights exist, ever. The count is fixed because three.js keys
