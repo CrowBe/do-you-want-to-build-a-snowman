@@ -9,7 +9,7 @@ import {
 import { useGameStore } from "../../game/state/gameStore";
 import type { WorldMaterial } from "../../game/types";
 import { playerRuntime } from "../../player/playerRuntime";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../../engine";
 import { getMaterial } from "../../snowpeople/materials/materialDefinitions";
 import { gatherRuntime } from "./gatherRuntime";
 import { MaterialSpawner } from "./MaterialSpawner";

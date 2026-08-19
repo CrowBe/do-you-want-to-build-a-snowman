@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { Euler } from "three";
 import type { Vec3 } from "../../game/types";
-import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { RepeatedProp, shapes, surfaces } from "../../engine";
+import type { PropInstance } from "../../engine";
 
 const LAYERS = [
   { y: 1.35, radius: 1.08, height: 1.48 },

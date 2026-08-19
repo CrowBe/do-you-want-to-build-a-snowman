@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, Object3D, type BufferGeometry, type InstancedMesh } from "three";
 import { WORLD_HALF_SIZE } from "../../game/constants";
-import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
+import { RepeatedProp, shapes, surfaces } from "../../engine";
+import type { PropInstance } from "../../engine";
 import { getSnowGroundTexture } from "../../rendering/proceduralTextures";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 
 const dummy = new Object3D();
 const stoneColors = ["#b4b0a5", "#c6bda9", "#a7b0ac", "#cdc3ac", "#9fa39d"].map((color) => new Color(color));

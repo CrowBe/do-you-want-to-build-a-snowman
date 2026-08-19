@@ -1,4 +1,7 @@
-export type Vec3 = readonly [number, number, number];
+import type { Vec3 } from "../engine";
+
+/** A point in world space. The harness owns the shape; the game re-exports it. */
+export type { Vec3 };
 
 export type ConstructionSlot =
   | "nose"
@@ -65,6 +68,14 @@ export interface MaterialDefinition {
   identity: string;
   /** Arms only: the family name when a friend has two of this same arm. */
   identityPair?: string;
+  /**
+   * This treasure's share of the odds when the village produces the next one.
+   * Read straight against every other weight, so a 10 arrives five times as
+   * often as a 2.
+   */
+  weight: number;
+  /** How many are already lying about when a run begins. Absent means none. */
+  startingCount?: number;
 }
 
 export type VillageSegmentId =

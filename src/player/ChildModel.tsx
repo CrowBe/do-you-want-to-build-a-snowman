@@ -5,7 +5,7 @@ import {
   getKnitSurface,
   getWeaveSurface,
 } from "../rendering/proceduralTextures";
-import { shapes, surfaces } from "../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../engine";
 
 /**
  * The child: her geometry, her cloth, and the joints `Player` turns.

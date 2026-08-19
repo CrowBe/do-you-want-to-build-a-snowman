@@ -1,5 +1,5 @@
 import type { MaterialModel, Vec3 } from "../../game/types";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../../engine";
 
 interface MaterialShapeProps {
   model: MaterialModel;

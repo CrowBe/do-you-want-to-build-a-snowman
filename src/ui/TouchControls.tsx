@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { inputController } from "../input/inputController";
-import { clampKnob, knobToMove } from "../input/joystick";
+import { clampKnob, inputController, knobToMove } from "../engine";
 import { useGameStore } from "../game/state/gameStore";
 
 const JOYSTICK_RADIUS = 54;

@@ -4,8 +4,8 @@ import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { AdditiveBlending, type Group } from "three";
 import type { Vec3 } from "../../game/types";
-import { PooledLight } from "../../rendering/PointLightPool";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { PooledLight } from "../../engine";
+import { shapes, surfaces } from "../../engine";
 import { getGlowTexture, getSmokeTexture } from "../../rendering/proceduralTextures";
 
 interface HouseProps {

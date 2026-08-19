@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { MATERIAL_STARTING_KIT, SNOW_LAYERS_REQUIRED, WORLD_HALF_SIZE } from "../constants";
+import { SNOW_LAYERS_REQUIRED, WORLD_HALF_SIZE } from "../constants";
 import type { SnowPersonLoadout } from "../types";
 import { useGameStore } from "../state/gameStore";
 import { createMaterialSpawns } from "../../world/materials/spawnMaterials";
 import {
   MATERIAL_BY_ID,
   MATERIAL_DEFINITIONS,
+  MATERIAL_STARTING_KIT,
 } from "../../snowpeople/materials/materialDefinitions";
 import { derivePersonality } from "../../snowpeople/building/construction";
 import { SEGMENT_IDS, VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";

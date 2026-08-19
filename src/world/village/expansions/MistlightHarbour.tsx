@@ -3,9 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
-import { PooledLight } from "../../../rendering/PointLightPool";
-import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
+import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import type { PropInstance } from "../../../engine";
+import { PooledLight } from "../../../engine";
 import {
   Crate,
   Glow,

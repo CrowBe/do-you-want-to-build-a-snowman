@@ -1,4 +1,5 @@
 import type { Vector3 } from "three";
+import { defineFrameRuntime } from "../../engine";
 import { MATERIAL_GATHER_SECONDS } from "../../game/constants";
 
 interface GatherFlight {
@@ -73,10 +74,11 @@ class GatherRuntime {
     this.fetch = null;
   }
 
-  clear() {
+  /** Nothing is in flight and nobody is being walked anywhere. */
+  reset() {
     this.flights.clear();
     this.fetch = null;
   }
 }
 
-export const gatherRuntime = new GatherRuntime();
+export const gatherRuntime = defineFrameRuntime("gather", new GatherRuntime());
