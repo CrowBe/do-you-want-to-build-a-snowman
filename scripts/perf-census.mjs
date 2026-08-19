@@ -37,7 +37,7 @@ const BUDGETS = {
    * `readCensus`). Each one is its own shader.
    *
    * The whole world costs 499 of these now that it is built out of
-   * `sharedSurfaces` — it was 2,794, one per mesh. This ceiling is deliberately
+   * `engine/surfaces` — it was 2,794, one per mesh. This ceiling is deliberately
    * close to that: the failure it exists to catch is somebody writing
    * `<meshStandardMaterial color="#eef4f9" roughness={1} />` in JSX again, and a
    * loose ceiling would let a hundred of them back in before it noticed.
@@ -145,13 +145,13 @@ try {
   if (previous.materials > BUDGETS.materials) {
     failures.push(
       `${previous.materials} distinct materials, over the budget of ${BUDGETS.materials}. ` +
-        "Take the surface from `surfaces` in src/rendering/sharedSurfaces.ts instead of writing a material in JSX.",
+        "Take the surface from `surfaces` in src/engine/surfaces.ts instead of writing a material in JSX.",
     );
   }
   if (previous.geometries > BUDGETS.geometries) {
     failures.push(
       `${previous.geometries} distinct geometries, over the budget of ${BUDGETS.geometries}. ` +
-        "Take the shape from `shapes` in src/rendering/sharedSurfaces.ts instead of writing a geometry in JSX.",
+        "Take the shape from `shapes` in src/engine/surfaces.ts instead of writing a geometry in JSX.",
     );
   }
   if (previous.shadowCasters > BUDGETS.shadowCasters) {
