@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { SnowPersonLoadout, Vec3 } from "../game/types";
-import { shapes, surfaces } from "../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../engine";
 import { MaterialShape } from "../world/materials/MaterialShape";
 import { signatureOf, type CharacterSignature } from "./building/identity";
 import { getMaterial } from "./materials/materialDefinitions";

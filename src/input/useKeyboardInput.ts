@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { inputController } from "./inputController";
+import { inputController } from "../engine";
 
 const INTERACT_KEYS = new Set(["KeyE", "Enter"]);
 

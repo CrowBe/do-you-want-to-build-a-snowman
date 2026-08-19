@@ -3,7 +3,6 @@ import {
   BUILD_SITE_POSITION,
   MATERIAL_GATHER_DISTANCE,
   MATERIAL_SPAWN_CLEARANCE,
-  MATERIAL_STARTING_KIT,
   PLAYER_START_POSITION,
 } from "../../game/constants";
 import type { SpawnZoneId } from "../../game/types";
@@ -24,7 +23,7 @@ import { REST_SPOTS, restSpotHeight } from "./restSpots";
 const itemsPerZone = () => {
   const counts = new Map<SpawnZoneId, number>();
   for (const material of MATERIAL_DEFINITIONS) {
-    const count = MATERIAL_STARTING_KIT[material.id as keyof typeof MATERIAL_STARTING_KIT] ?? 0;
+    const count = material.startingCount ?? 0;
     counts.set(material.spawnZone, (counts.get(material.spawnZone) ?? 0) + count);
   }
   return counts;

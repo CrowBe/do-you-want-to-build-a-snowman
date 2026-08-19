@@ -1,4 +1,5 @@
 import { MathUtils, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { defineFrameRuntime } from "../../engine";
 
 /**
  * Every piece of scenery currently pushing itself up out of the snow.
@@ -42,7 +43,7 @@ function settle(piece: RisingPiece) {
   pieces.delete(piece);
 }
 
-export const risingRuntime = {
+export const risingRuntime = defineFrameRuntime("rising", {
   /** Returns the deregistration, so a piece leaves when it unmounts. */
   register(piece: RisingPiece) {
     pieces.add(piece);
@@ -97,4 +98,4 @@ export const risingRuntime = {
   reset() {
     pieces.clear();
   },
-};
+});

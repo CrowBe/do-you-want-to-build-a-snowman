@@ -6,7 +6,7 @@ import { gatherRuntime } from "./gatherRuntime";
 const somewhere = new Vector3(1, 0.2, -3);
 
 describe("gathering a treasure", () => {
-  beforeEach(() => gatherRuntime.clear());
+  beforeEach(() => gatherRuntime.reset());
 
   it("reports progress across the flight and lands exactly once", () => {
     gatherRuntime.beginGather("carrot-1", somewhere);

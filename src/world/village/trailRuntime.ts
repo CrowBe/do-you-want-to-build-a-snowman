@@ -1,3 +1,4 @@
+import { defineFrameRuntime } from "../../engine";
 import type { VillageSegmentId } from "../../game/types";
 
 /**
@@ -9,7 +10,7 @@ import type { VillageSegmentId } from "../../game/types";
  */
 const progress = new Map<VillageSegmentId, number>();
 
-export const trailRuntime = {
+export const trailRuntime = defineFrameRuntime("trail", {
   advance(segmentId: VillageSegmentId, walked: number) {
     // Never let a trail close behind a friend who stalled or was nudged back.
     progress.set(segmentId, Math.max(progress.get(segmentId) ?? 0, Math.min(1, walked)));
@@ -20,4 +21,4 @@ export const trailRuntime = {
   reset() {
     progress.clear();
   },
-};
+});

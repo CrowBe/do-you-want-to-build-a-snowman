@@ -2,9 +2,9 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, Color, Object3D, type InstancedMesh } from "three";
 import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
-import { RepeatedProp, type PropInstance } from "./RepeatedProp";
+import { RepeatedProp, shapes, surfaces } from "../engine";
+import type { PropInstance } from "../engine";
 import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
-import { shapes, surfaces } from "./sharedSurfaces";
 
 const flakeDummy = new Object3D();
 const treeDummy = new Object3D();

@@ -3,8 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { Vec3, VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, type PropInstance } from "../../../rendering/RepeatedProp";
-import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
+import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import type { PropInstance } from "../../../engine";
 import {
   Brazier,
   Crate,

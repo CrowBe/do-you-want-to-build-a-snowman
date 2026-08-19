@@ -23,9 +23,8 @@ import {
   getMaterial,
 } from "../../snowpeople/materials/materialDefinitions";
 import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
+import { frameRuntimes } from "../../engine";
 import { playerRuntime } from "../../player/playerRuntime";
-import { spawnRuntime } from "../../world/materials/spawnRuntime";
-import { trailRuntime } from "../../world/village/trailRuntime";
 
 interface GameState {
   mode: GameMode;
@@ -196,9 +195,15 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
   finishReveal: () => set({ mode: "exploring", latestSnowPersonId: null }),
   clearToast: () => set({ toast: null }),
+  /**
+   * A new run: the saved state back to its opening shape, and every frame
+   * runtime with it. The runtimes used to be listed here by hand and the list
+   * named two of the five, so treasures in flight, trail progress and the
+   * pieces of a place still rising were all inherited by the next run. The
+   * registry is what makes that impossible — see `engine/frameRuntimes`.
+   */
   resetGame: () => {
-    trailRuntime.reset();
-    spawnRuntime.reset();
+    frameRuntimes.resetAll();
     set(initialState());
   },
 }));

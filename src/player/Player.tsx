@@ -19,7 +19,7 @@ import {
 } from "../game/constants";
 import type { InteractionTarget } from "../game/types";
 import { useGameStore } from "../game/state/gameStore";
-import { inputController } from "../input/inputController";
+import { inputController, toCameraRelativeMove } from "../engine";
 import { getMaterial } from "../snowpeople/materials/materialDefinitions";
 import { countDraftParts } from "../snowpeople/building/construction";
 import { playPickupSound } from "../audio/gameAudio";
@@ -27,7 +27,6 @@ import { gatherRuntime } from "../world/materials/gatherRuntime";
 import { getRestPose } from "../world/materials/restPoses";
 import { ChildModel, collectJoints, type ChildJoints } from "./ChildModel";
 import { childPose } from "./childPose";
-import { toCameraRelativeMove } from "./movement";
 import { playerRuntime } from "./playerRuntime";
 
 const gatherOrigin = new Vector3();

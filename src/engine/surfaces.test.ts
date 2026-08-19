@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BackSide, DoubleSide, AdditiveBlending, Texture } from "three";
-import { shapes, surfaces } from "./sharedSurfaces";
+import { shapes, surfaces } from "./surfaces";
 
 /**
  * The cache is only safe while two different surfaces can never collapse into

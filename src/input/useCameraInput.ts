@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { CAMERA_PINCH_SENSITIVITY } from "../game/constants";
-import { inputController } from "./inputController";
+import { CAMERA_PINCH_SENSITIVITY } from "../rendering/villageStage";
+import { inputController } from "../engine";
 
 /**
  * Camera gestures on the canvas: drag or swipe to orbit, wheel or pinch to zoom.

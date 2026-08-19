@@ -1,8 +1,6 @@
 import {
   MATERIAL_SCARCITY_BOOST,
   MATERIAL_SPAWN_CLEARANCE,
-  MATERIAL_SPAWN_WEIGHTS,
-  MATERIAL_STARTING_KIT,
   MATERIAL_WORLD_CAP,
   MATERIAL_WORLD_CAP_PER_PLACE,
 } from "../../game/constants";
@@ -75,7 +73,7 @@ export const createMaterialSpawns = (): WorldMaterial[] => {
   const spawns: WorldMaterial[] = [];
 
   for (const definition of MATERIAL_DEFINITIONS) {
-    const count = MATERIAL_STARTING_KIT[definition.id as keyof typeof MATERIAL_STARTING_KIT] ?? 0;
+    const count = definition.startingCount ?? 0;
     for (let index = 0; index < count; index += 1) {
       spawns.push(restingAt(definition, takeSpot(definition.spawnZone), random));
     }
@@ -143,8 +141,9 @@ export interface SpawnContext {
 }
 
 const spawnWeight = (definition: MaterialDefinition, shortages: Set<MaterialSlot>) => {
-  const base = MATERIAL_SPAWN_WEIGHTS[definition.id as keyof typeof MATERIAL_SPAWN_WEIGHTS] ?? 0;
-  return shortages.has(definition.slot) ? base * MATERIAL_SCARCITY_BOOST : base;
+  return shortages.has(definition.slot)
+    ? definition.weight * MATERIAL_SCARCITY_BOOST
+    : definition.weight;
 };
 
 /**

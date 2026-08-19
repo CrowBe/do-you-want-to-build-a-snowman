@@ -1,5 +1,14 @@
-import type { MaterialDefinition } from "../../game/types";
+import type { MaterialDefinition, Inventory } from "../../game/types";
 
+/**
+ * Everything about one treasure, in one entry.
+ *
+ * A treasure's odds of turning up and how many of it a run opens with used to
+ * live in the tuning table, keyed by hand-typed ids that nothing checked — a
+ * misspelt key silently meant "never spawns", and adding a treasure meant
+ * remembering three files. Both are fields here now, and the two tables below
+ * are derived, so a treasure cannot be half-declared.
+ */
 const defineMaterial = (definition: MaterialDefinition) => definition;
 
 export const MATERIAL_DEFINITIONS = [
@@ -15,6 +24,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["bright", "jolly"],
     identity: "Pip",
     spawnZone: "garden",
+    weight: 8,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "pineCone",
@@ -28,6 +39,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["woodland", "curious"],
     identity: "Cobb",
     spawnZone: "trees",
+    weight: 7,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "littleStick",
@@ -41,6 +54,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["woodland"],
     identity: "Twig",
     spawnZone: "trees",
+    weight: 7,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "branch",
@@ -55,6 +70,8 @@ export const MATERIAL_DEFINITIONS = [
     identity: "bram",
     identityPair: "Bramblewick",
     spawnZone: "trees",
+    weight: 10,
+    startingCount: 2,
   }),
   defineMaterial({
     id: "broom",
@@ -69,6 +86,8 @@ export const MATERIAL_DEFINITIONS = [
     identity: "whisk",
     identityPair: "Whiskaway",
     spawnZone: "houses",
+    weight: 7,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "woodenSpoon",
@@ -83,6 +102,8 @@ export const MATERIAL_DEFINITIONS = [
     identity: "ladle",
     identityPair: "Ladleton",
     spawnZone: "houses",
+    weight: 7,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "woolHat",
@@ -96,6 +117,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["cozy", "jolly"],
     identity: "kin",
     spawnZone: "houses",
+    weight: 6,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "bucket",
@@ -109,6 +132,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["strong", "helper"],
     identity: "sy",
     spawnZone: "garden",
+    weight: 6,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "saucepan",
@@ -122,6 +147,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["curious", "fancy"],
     identity: "ling",
     spawnZone: "houses",
+    weight: 5,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "scarf",
@@ -135,6 +162,7 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["cozy", "bright"],
     identity: "the Sunny-Scarfed",
     spawnZone: "houses",
+    weight: 3,
   }),
   defineMaterial({
     id: "buttons",
@@ -148,6 +176,8 @@ export const MATERIAL_DEFINITIONS = [
     traits: ["jolly"],
     identity: "the Button-Bright",
     spawnZone: "houses",
+    weight: 3,
+    startingCount: 1,
   }),
   defineMaterial({
     id: "winterFlowers",
@@ -162,6 +192,7 @@ export const MATERIAL_DEFINITIONS = [
     identity: "the Frost-Flowered",
     spawnZone: "woodlandGlade",
     requiresSegment: "woodland-glade",
+    weight: 2,
   }),
   defineMaterial({
     id: "silverButtons",
@@ -176,6 +207,7 @@ export const MATERIAL_DEFINITIONS = [
     identity: "the Jingle-Hearted",
     spawnZone: "frostfairMarket",
     requiresSegment: "frostfair-market",
+    weight: 2,
   }),
   defineMaterial({
     id: "driftwood",
@@ -191,6 +223,7 @@ export const MATERIAL_DEFINITIONS = [
     identityPair: "Tidewash",
     spawnZone: "mistlightHarbour",
     requiresSegment: "mistlight-harbour",
+    weight: 6,
   }),
   defineMaterial({
     id: "cocoaMug",
@@ -205,6 +238,7 @@ export const MATERIAL_DEFINITIONS = [
     identity: "othy",
     spawnZone: "emberlightHollow",
     requiresSegment: "emberlight-hollow",
+    weight: 5,
   }),
   defineMaterial({
     id: "starLantern",
@@ -219,6 +253,7 @@ export const MATERIAL_DEFINITIONS = [
     identity: "the Star-Bearer",
     spawnZone: "starfallOverlook",
     requiresSegment: "starfall-overlook",
+    weight: 2,
   }),
   defineMaterial({
     id: "tobogganSlat",
@@ -234,6 +269,7 @@ export const MATERIAL_DEFINITIONS = [
     identityPair: "Glidewell",
     spawnZone: "sugarloafSlopes",
     requiresSegment: "sugarloaf-slopes",
+    weight: 5,
   }),
   defineMaterial({
     id: "orchardGarland",
@@ -248,6 +284,7 @@ export const MATERIAL_DEFINITIONS = [
     identity: "the Garlanded",
     spawnZone: "snowdropOrchard",
     requiresSegment: "snowdrop-orchard",
+    weight: 2,
   }),
   defineMaterial({
     id: "ribbonRosette",
@@ -262,8 +299,39 @@ export const MATERIAL_DEFINITIONS = [
     identity: "the Prize-Winner",
     spawnZone: "candlewickWorkshop",
     requiresSegment: "candlewick-workshop",
+    weight: 2,
   }),
 ] as const satisfies readonly MaterialDefinition[];
+
+/**
+ * What is already lying in the village when a run starts.
+ *
+ * Deliberately thin. The old opening scattered thirty-two treasures, which was
+ * both the whole game's supply and its ceiling: four snow friends' worth of arms
+ * and then nothing, ever. The village keeps producing now, so the opening kit
+ * only has to furnish the first friend or two and leave the rest to be found.
+ * Exactly one decorative treasure is in it — the buttons — because the finishing
+ * touch is meant to be the thing you go somewhere to fetch.
+ */
+export const MATERIAL_STARTING_KIT: Inventory = Object.fromEntries(
+  MATERIAL_DEFINITIONS.filter((material) => material.startingCount).map((material) => [
+    material.id,
+    material.startingCount as number,
+  ]),
+);
+
+/**
+ * Relative odds of a treasure being the one that turns up next, once the
+ * village decides something should.
+ *
+ * Weights are read straight against each other: a branch at 10 arrives five
+ * times as often as jingle bells at 2. Decorative accessories sit at the bottom
+ * on purpose, and the ones from the far places sit lower still — a garland is
+ * worth walking to the orchard for only if it is not also lying by the well.
+ */
+export const MATERIAL_SPAWN_WEIGHTS: Readonly<Record<string, number>> = Object.fromEntries(
+  MATERIAL_DEFINITIONS.map((material) => [material.id, material.weight]),
+);
 
 export const MATERIAL_BY_ID = new Map<string, MaterialDefinition>(
   MATERIAL_DEFINITIONS.map((material) => [material.id, material]),

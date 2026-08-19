@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Color, Euler, Object3D, Quaternion, type BufferGeometry, type InstancedMesh } from "three";
-import { surfaces, type StandardSurface } from "./sharedSurfaces";
+import { surfaces, type StandardSurface } from "./surfaces";
 
 const dummy = new Object3D();
 const tint = new Color();

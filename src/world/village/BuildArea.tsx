@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { BUILD_SITE_POSITION } from "../../game/constants";
-import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { RepeatedProp, shapes, surfaces } from "../../engine";
+import type { PropInstance } from "../../engine";
 
 /**
  * The build circle, modelled on the reference frames: a shallow bank of packed

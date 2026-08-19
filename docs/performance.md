@@ -101,7 +101,7 @@ The sun never moves; almost all of that work redraws an identical map.
 ## What has landed
 
 **The light pool (fix 1), and with it the stall.** No component mounts a light
-any more. [`src/rendering/lightPool.ts`](../src/rendering/lightPool.ts) holds a
+any more. [`src/engine/lightPool.ts`](../src/engine/lightPool.ts) holds a
 claim per lamp, oven, brazier and gate;
 [`PointLightPool`](../src/rendering/PointLightPool.tsx) keeps
 `POINT_LIGHT_BUDGET` real lights alive from the first frame to the last and
@@ -130,7 +130,7 @@ trade: it only ever wanted 4 lights and now pays for 12 all the time. Budgets of
 bought nothing.
 
 **Shared materials and geometries (fix 2).**
-[`src/rendering/sharedSurfaces.ts`](../src/rendering/sharedSurfaces.ts) hands back
+[`src/engine/surfaces.ts`](../src/engine/surfaces.ts) hands back
 the same material for the same description and the same geometry for the same
 arguments, and the village, the segment kit, the treasures, the snow friends and
 the child are all built out of it. Nothing was recoloured to get there: only
@@ -230,7 +230,7 @@ frame.
 **The census (fix 10).** `npm run perf:census` opens every place in a real
 browser and fails if the light count moves, if a place adds too many objects in
 one commit, or if materials, geometries or shadow casters drift past their
-ceilings. [`perfProbe.ts`](../src/rendering/perfProbe.ts) is its dev-only,
+ceilings. [`census.ts`](../src/engine/census.ts) is its dev-only,
 read-only half. The ceilings are deliberately tight — the mistake they exist to
 catch is somebody writing a material in JSX again, and a loose ceiling would let
 a hundred of them back in before it noticed. They were re-set when the readings
@@ -265,7 +265,7 @@ assert:
 - `node scripts/perf-shots.mjs <dir>` takes a matched set of stills. Getting these
   worth comparing took some doing: the animation clock is frozen at a fixed
   reading and the frame loop stepped once by hand, the camera is placed directly
-  because `FollowCamera` otherwise puts it back every frame, and treasures and
+  because `ChaseCamera` otherwise puts it back every frame, and treasures and
   finished friends are cleared because they spawn from a shuffled bag and stand
   wherever their walk ended. **Diff a run against a second run of the same build
   before reading anything into a before/after diff** — the pooled lights' slot
@@ -408,7 +408,7 @@ keep to when she is next touched:
   capsule, band or ring at a different scale. Distinct geometries are a count the
   census asserts, and a model built out of forty hand-sized `sphere(0.145, 12, 8)`
   calls spends forty of them on shapes nothing else will ever ask for.
-- **A palette, not a colour per mesh.** Her materials come from `sharedSurfaces`
+- **A palette, not a colour per mesh.** Her materials come from `engine/surfaces`
   like everything else, so five shades of berry dress thirty meshes.
 - **Only the big forms cast.** Head, hat, coat, hood, pack, limbs, mittens,
   boots. A fleece cuff inside a boot's own shadow is a draw call for nothing —

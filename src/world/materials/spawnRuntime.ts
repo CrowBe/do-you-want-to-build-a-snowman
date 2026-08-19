@@ -1,3 +1,4 @@
+import { defineFrameRuntime } from "../../engine";
 import {
   MATERIAL_SPAWN_BASE_CHANCE,
   MATERIAL_SPAWN_CHANCE_STEP,
@@ -70,4 +71,4 @@ class SpawnRuntime {
   }
 }
 
-export const spawnRuntime = new SpawnRuntime();
+export const spawnRuntime = defineFrameRuntime("spawn", new SpawnRuntime());

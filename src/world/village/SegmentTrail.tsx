@@ -5,8 +5,7 @@ import { Color, MathUtils, Object3D, type Group, type InstancedMesh } from "thre
 import { BUILD_SITE_POSITION } from "../../game/constants";
 import type { Vec3, VillageSegmentId } from "../../game/types";
 import { useGameStore } from "../../game/state/gameStore";
-import { usePooledLight } from "../../rendering/PointLightPool";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { shapes, surfaces, usePooledLight } from "../../engine";
 import { Glow, LanternPost } from "./segmentKit";
 import { VILLAGE_SEGMENTS, type VillageSegmentDefinition } from "./segmentDefinitions";
 import { TRAIL_HALF_WIDTH, routeLength, sampleTrail, trailSteps } from "./trailPath";

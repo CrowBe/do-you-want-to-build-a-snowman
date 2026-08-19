@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils, type Object3D, type PointLight } from "three";
-import { POINT_LIGHT_BUDGET } from "../game/constants";
-import type { Vec3 } from "../game/types";
+import type { Vec3 } from "./types";
 import { lightPool, rankLit, type LightClaim } from "./lightPool";
 
 /** How long a real light takes to fade in on a claim, or out when it loses one. */
@@ -72,14 +71,15 @@ export function PooledLight({
  * The world's point lights: a constant number of them, alive from the first
  * frame to the last, handed out to whichever claims are nearest the camera.
  *
- * Mounted at the top of the scene so its lights can be positioned in world
- * space directly. Nothing else in the game may mount a light — see `lightPool`
- * for why the count has to stay still.
+ * Mounted at the top of the scene by `Stage`, so its lights can be positioned
+ * in world space directly. Nothing else in a game may mount a light — see
+ * `lightPool` for why the count has to stay still. `budget` is fixed for the
+ * life of the scene for the same reason: it is the light count.
  */
-export function PointLightPool() {
+export function PointLightPool({ budget }: { budget: number }) {
   const lights = useRef<(PointLight | null)[]>([]);
   const slots = useRef<Slot[]>(
-    Array.from({ length: POINT_LIGHT_BUDGET }, () => ({
+    Array.from({ length: budget }, () => ({
       claim: null,
       level: 0,
       retiring: false,
@@ -105,7 +105,7 @@ export function PointLightPool() {
             distance: camera.position.distanceTo(claim.world),
             lit: burning.has(claim),
           })),
-          POINT_LIGHT_BUDGET,
+          budget,
         ).map((index) => candidates[index]),
       );
 
@@ -159,7 +159,7 @@ export function PointLightPool() {
 
   return (
     <>
-      {Array.from({ length: POINT_LIGHT_BUDGET }, (_, index) => (
+      {Array.from({ length: budget }, (_, index) => (
         <pointLight
           key={index}
           ref={(light) => {

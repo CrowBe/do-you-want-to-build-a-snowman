@@ -1,7 +1,7 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { WORLD_FLOOR_HALF_SIZE } from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../../engine";
 import { BuildArea } from "./BuildArea";
 import { House } from "./House";
 import { PineTree } from "./PineTree";

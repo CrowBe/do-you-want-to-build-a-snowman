@@ -1,7 +1,7 @@
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { DoubleSide } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { shapes, surfaces } from "../../../rendering/sharedSurfaces";
+import { shapes, surfaces } from "../../../engine";
 import {
   Brazier,
   Bunting,

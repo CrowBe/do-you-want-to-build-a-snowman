@@ -1,5 +1,5 @@
 import type { Object3D } from "three";
-import { useGameStore } from "../game/state/gameStore";
+import { frameRuntimes } from "./frameRuntimes";
 import { lightPool } from "./lightPool";
 
 /**
@@ -11,6 +11,10 @@ import { lightPool } from "./lightPool";
  * anywhere while frame times could only ever be eyeballed on one machine.
  *
  * The probe is only installed in a dev build, and only reads.
+ *
+ * It knows nothing about the game standing on it. A game hands it whatever a
+ * run needs to be driven from the outside — its store, a debug handle — through
+ * `exposeToCensus`, and the counting itself stays the harness's.
  */
 
 export interface SceneCensus {
@@ -29,6 +33,8 @@ export interface SceneCensus {
   shadowCasters: number;
   materials: number;
   geometries: number;
+  /** Per-frame runtimes registered — see `frameRuntimes`. */
+  frameRuntimes: number;
 }
 
 export function censusOf(scene: Object3D): SceneCensus {
@@ -44,6 +50,7 @@ export function censusOf(scene: Object3D): SceneCensus {
     shadowCasters: 0,
     materials: 0,
     geometries: 0,
+    frameRuntimes: frameRuntimes.names().length,
   };
 
   scene.traverse((object) => {
@@ -75,12 +82,28 @@ export function censusOf(scene: Object3D): SceneCensus {
   return census;
 }
 
-export function installPerfProbe(scene: Object3D, renderer: unknown) {
+/**
+ * What the game has added to the probe. Anything here lands on `window.__perf`
+ * beside the harness's own handles, whichever order the two arrive in.
+ */
+const exposed: Record<string, unknown> = {};
+
+/**
+ * Hands the census something game-shaped to drive a run with — the store, most
+ * obviously. This is the whole of what the harness knows about a game: a bag of
+ * handles it never looks inside.
+ */
+export function exposeToCensus(handles: Record<string, unknown>) {
+  Object.assign(exposed, handles);
+  const installed = (window as { __perf?: Record<string, unknown> }).__perf;
+  if (installed) Object.assign(installed, handles);
+}
+
+export function installCensusProbe(scene: Object3D, renderer: unknown) {
   if (!import.meta.env.DEV) return;
   Object.assign(window, {
     __perf: {
       census: () => censusOf(scene),
-      store: useGameStore,
       /**
        * Exposed so a timing run can rasterise almost nothing and leave the CPU
        * costs — shader compilation, object construction — as what it measures.
@@ -94,6 +117,7 @@ export function installPerfProbe(scene: Object3D, renderer: unknown) {
        * two screenshots line up.
        */
       scene,
+      ...exposed,
     },
   });
 }

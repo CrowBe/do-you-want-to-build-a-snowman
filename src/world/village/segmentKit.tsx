@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, DoubleSide, type Group, type Mesh } from "three";
 import type { Vec3 } from "../../game/types";
-import { RepeatedProp, type PropInstance } from "../../rendering/RepeatedProp";
-import { PooledLight } from "../../rendering/PointLightPool";
+import { RepeatedProp, shapes, surfaces } from "../../engine";
+import type { PropInstance } from "../../engine";
+import { PooledLight } from "../../engine";
 import { getGlowTexture } from "../../rendering/proceduralTextures";
-import { shapes, surfaces } from "../../rendering/sharedSurfaces";
 import { risingRuntime } from "./risingRuntime";
 
 /**
