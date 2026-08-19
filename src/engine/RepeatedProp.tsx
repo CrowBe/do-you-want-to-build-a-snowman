@@ -56,9 +56,10 @@ export interface PropInstance {
  * and buffer creation is the reverse. Flipping `STRATEGY` turns batching back on
  * everywhere at once, which is the point of it being one word in one file —
  * whoever re-measures on real hardware should try it. It is also worth trying
- * *after* fixes 3 and 4 in [docs/performance.md](../../docs/performance.md): a
- * place that mounts while the friend is still walking pays this cost off the
- * reveal frame entirely, which would make the trade look completely different.
+ * *after* mounting a place during the friend's walk (see *Known limits* in
+ * [docs/performance.md](../../docs/performance.md)): a place that mounts while
+ * the friend is still walking pays this cost off the reveal frame entirely,
+ * which would make the trade look completely different.
  */
 const STRATEGY: "instanced" | "meshes" = "meshes";
 
