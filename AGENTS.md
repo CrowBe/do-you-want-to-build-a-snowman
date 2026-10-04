@@ -17,7 +17,7 @@ the harness; the harness may import nothing of a game, and lint enforces it.
 | Want | Read |
 | --- | --- |
 | How it all fits together | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| What the words mean (treasure, place, snow friend, loadout, surface, census) | [CONTEXT.md](CONTEXT.md) |
+| What the words mean (treasure, place, snow friend, loadout, surface, census) | [GLOSSARY.md](GLOSSARY.md) |
 | Why the rendering rules exist, and the numbers | [docs/performance.md](docs/performance.md) |
 | The visual target | [docs/art-direction/README.md](docs/art-direction/README.md) |
 | What a game may import from the harness | [`src/engine/index.ts`](src/engine/index.ts) |
