@@ -4,7 +4,7 @@ Two halves. `src/engine` is the **harness**: a game-agnostic three.js layer that
 
 The rule between them is one-directional and enforced by lint (`no-restricted-imports` in [`eslint.config.js`](eslint.config.js)): a game may import the harness, the harness may import nothing of a game. Where the harness needs a number it takes it as an argument — a `StageProfile`, a `CameraProfile`, a light budget; where it needs a value it takes a handle — a `ChaseTarget`, the store the census drives a run with. [`src/engine/index.ts`](src/engine/index.ts) is the whole of what a game may use. A test that needs both halves belongs on the game's side: the frame-runtime registry is tested inside `src/engine` against runtimes of its own, and the village's five in [`src/game/systems/frameRuntimes.test.ts`](src/game/systems/frameRuntimes.test.ts).
 
-The domain vocabulary — treasure, place, snow friend, loadout, frame runtime, stage profile — is in [CONTEXT.md](CONTEXT.md). The measurements behind the rendering rules are in [docs/performance.md](docs/performance.md).
+The domain vocabulary — treasure, place, snow friend, loadout, frame runtime, stage profile — is in [GLOSSARY.md](GLOSSARY.md). The measurements behind the rendering rules are in [docs/performance.md](docs/performance.md).
 
 ## Where things live
 
