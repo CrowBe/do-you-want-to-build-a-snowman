@@ -1,7 +1,6 @@
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { DoubleSide } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { shapes, surfaces } from "../../../engine";
+import { shapes, surfaces, BoxCollider } from "../../../engine";
 import {
   Brazier,
   Bunting,
@@ -201,13 +200,12 @@ export function FrostfairMarket({ segment }: { segment: VillageSegmentState }) {
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[3.6, 0.5, 6]} position={[17.6, -0.48, 5]} friction={0.8} />
+      <group>
         {stalls.map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[1.2, 1.4, 0.8]} position={[x, 1.4, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[1.2, 1.4, 0.8]} position={[x, 1.4, z]} />
         ))}
-        <CuboidCollider args={[0.7, 1, 0.7]} position={[17.4, 1, 10.1]} />
-      </RigidBody>
+        <BoxCollider args={[0.7, 1, 0.7]} position={[17.4, 1, 10.1]} />
+      </group>
 
       <SnowPlatform
         centre={[17.6, 5]}

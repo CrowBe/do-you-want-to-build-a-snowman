@@ -131,6 +131,7 @@ const BASIC_DEFAULTS = {
   side: FrontSide as Side,
   blending: NormalBlending as Blending,
   map: null as Texture | null,
+  vertexColors: false,
 };
 
 const SPRITE_DEFAULTS = {

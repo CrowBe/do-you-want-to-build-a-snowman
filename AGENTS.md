@@ -5,7 +5,8 @@
 A mobile-first winter exploration game: a child gathers treasures lying around a
 village, builds snow friends out of them, and each finished friend walks off and
 opens one of eight new places. TypeScript, Vite, React Three Fiber, Three.js
-(WebGPU with a WebGL 2 fallback), Zustand, Rapier.
+(WebGPU with a WebGL 2 fallback), Zustand. Collision is the harness's own:
+static boxes and one walking body, as pure functions in `engine/collision`.
 
 The repository is two halves. `src/engine` is a **harness** — game-agnostic
 three.js: stage, shared surfaces, light pool, frame runtimes, chase camera,
@@ -39,8 +40,10 @@ npm run build          # tsc -b && vite build
 npm run perf:census    # opens every place in a real browser, asserts scene counts
 ```
 
-`perf:census` needs `playwright` and a Chromium (`CHROMIUM_PATH` if yours is
-elsewhere). Run it when you touch geometry, materials, lights or shadow casters.
+`perf:census` uses the `playwright` dev dependency and a Chromium
+(`CHROMIUM_PATH` if yours is elsewhere). The probe scripts render on the
+software rasteriser by default; `PERF_GPU=1` uses the machine's own GPU, which
+is the only way to see real frame rates or to drive the child in real time. Run it when you touch geometry, materials, lights or shadow casters.
 
 ## The five things that will bite you
 

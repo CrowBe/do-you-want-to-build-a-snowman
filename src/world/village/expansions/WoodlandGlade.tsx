@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import { PooledLight } from "../../../engine";
 import {
@@ -70,12 +69,15 @@ function Lodge() {
         geometry={shapes.cone(2.25, 1.45, 4)}
         material={surfaces.standard({ color: "#39715c", roughness: 0.88, flatShading: true })}
       />
+      {/* Snow over the top three-quarters of the roof: the roof's own cone,
+          scaled about the same apex, so it lies on the slope with a lip of
+          overhang instead of flaring out above it. */}
       <mesh
-        position={[0, 3.04, 0]}
+        position={[0, 2.72, 0]}
         rotation={[0, Math.PI / 4, 0]}
-        scale={[0.87, 0.28, 0.87]}
+        scale={0.75}
         castShadow
-        geometry={shapes.cone(2.2, 1.35, 4)}
+        geometry={shapes.cone(2.25, 1.45, 4)}
         material={surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true })}
       />
       {/* Door, step, and a window with a lamp behind it. */}
@@ -128,13 +130,12 @@ export function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[6, 0.5, 3.6]} position={[0, -0.48, 17.6]} friction={0.8} />
-        <CuboidCollider args={[1.55, 1.2, 1.25]} position={[-3.7, 1.2, 18.6]} />
+      <group>
+        <BoxCollider args={[1.55, 1.2, 1.25]} position={[-3.7, 1.2, 18.6]} />
         {pines.map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
         ))}
-      </RigidBody>
+      </group>
 
       <SnowPlatform
         centre={[0, 17.6]}

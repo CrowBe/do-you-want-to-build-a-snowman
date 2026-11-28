@@ -1,6 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { Color, MathUtils, Object3D, type Group, type InstancedMesh } from "three";
 import { BUILD_SITE_POSITION } from "../../game/constants";
 import type { Vec3, VillageSegmentId } from "../../game/types";
@@ -8,7 +7,7 @@ import { useGameStore } from "../../game/state/gameStore";
 import { shapes, surfaces, usePooledLight } from "../../engine";
 import { Glow, LanternPost } from "./segmentKit";
 import { VILLAGE_SEGMENTS, type VillageSegmentDefinition } from "./segmentDefinitions";
-import { TRAIL_HALF_WIDTH, routeLength, sampleTrail, trailSteps } from "./trailPath";
+import { TRAIL_HALF_WIDTH, routeLength, sampleTrail } from "./trailPath";
 import { trailRuntime } from "./trailRuntime";
 
 /**
@@ -52,7 +51,6 @@ const buildTrail = (segment: VillageSegmentDefinition) => {
 
   const samples = sampleTrail(origin, tail);
   const span = samples.at(-1)?.travelled || 1;
-  const steps = trailSteps(origin, tail);
 
   // Where along this trail the boundary gate stands, so the arch opens as the
   // friend actually passes through it rather than on a guessed timer.
@@ -85,7 +83,6 @@ const buildTrail = (segment: VillageSegmentDefinition) => {
 
   return {
     samples,
-    steps,
     lanterns,
     span,
     /** Maps route-walked fraction onto this trail's own 0..1 frontier. */
@@ -178,8 +175,8 @@ function TrailGate({
             scale={[0.44, 1, 0.44]}
             castShadow
             receiveShadow
-            geometry={shapes.cylinder(0.58, 0.92, 2.04, 9)}
-            material={surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true })}
+            geometry={shapes.cylinder(0.58, 0.92, 2.04, 16)}
+            material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
           />
           <mesh
             position={[0, 2.1, 0]}
@@ -317,7 +314,6 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
   const plates = useRef<InstancedMesh>(null);
   const banks = useRef<InstancedMesh>(null);
   const finished = useRef(false);
-  const [openSteps, setOpenSteps] = useState(() => (settled ? trail.steps.length : 0));
 
   // An instanced mesh renders once with identity matrices before the first
   // frame callback, which would drop a pile of unit-sized plates on the world
@@ -364,9 +360,6 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
     if (!plateMesh || !bankMesh) return;
 
     const at = frontier();
-    let walkable = 0;
-    for (const step of trail.steps) if (at >= step.opensAt - 0.02) walkable += 1;
-    if (walkable !== openSteps) setOpenSteps(walkable);
 
     const head = at * trail.span;
 
@@ -415,7 +408,7 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
     <group>
       <instancedMesh
         ref={plates}
-        args={[shapes.cylinder(1, 1, 1, 9), surfaces.standard({ roughness: 1 }), trail.samples.length]}
+        args={[shapes.cylinder(1, 1, 1, 20), surfaces.standard({ roughness: 1 }), trail.samples.length]}
         receiveShadow
       />
       <instancedMesh
@@ -437,22 +430,6 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
 
       <TrailGate segment={segment} at={trail.gateAt} frontier={frontier} />
       <TrailSparkles samples={trail.samples} frontier={frontier} color={segment.glow} />
-
-      {/* The lane's own ground, laid one leg at a time behind the friend. The
-          world floor already reaches this far, so this is no longer what stops
-          her falling out of the world — it is the packed surface of the path
-          itself, with the friction that goes with it. */}
-      <RigidBody type="fixed" colliders={false}>
-        {trail.steps.slice(0, openSteps).map((step, index) => (
-          <CuboidCollider
-            key={index}
-            args={[TRAIL_HALF_WIDTH + 0.5, 0.5, step.half]}
-            position={step.position}
-            rotation={[0, step.rotation, 0]}
-            friction={0.8}
-          />
-        ))}
-      </RigidBody>
     </group>
   );
 }

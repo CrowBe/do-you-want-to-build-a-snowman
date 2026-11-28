@@ -49,8 +49,8 @@ own plane geometry for the same reason — it displaces its own vertices.
 
 **A repeat that moves as one is described as data, and drawn as separate
 meshes.** [`RepeatedProp`](../src/engine/RepeatedProp.tsx) covers the platforms'
-perimeter banks (30–40 mounds each, around 180 across the places), the 58 distant
-ridges, the outer snowfield's 70 mounds, the bunting strings, the pines' tiers and
+perimeter banks (40–55 overlapping mounds each, around 250 across the places),
+the outer snowfield's 70 mounds, the bunting strings, the pines' tiers and
 snow clumps, the build circle's kerb, the fence posts, the jetty and deck planks,
 the fishing hut's stilts and nets, and the woodpiles. Batching those into
 `InstancedMesh` is the obvious implementation and measures worse on the frame that
@@ -79,8 +79,25 @@ frame callback rather than the 30–40 it has pieces, and the clock is read once
 frame rather than once per piece. A piece drops out of the registry when it lands.
 
 **Only things that cast a readable shadow are in the shadow pass.** Path stones,
-grass blades, bunting flags, crate slats, the snow caps that sit directly on the
-thing beneath them, and the child's own trim are all out of it.
+grass blades, bunting flags, crate slats, the platforms' perimeter banks, the
+snow caps that sit directly on the thing beneath them, and the child's own trim
+are all out of it.
+
+**The horizon is three meshes.** The mountains are three unlit rings of
+noise-profiled ridgeline with the snow in their vertex colours, built once in
+`Atmosphere`. They replaced 116 lit cones, which shaded into fans of bands at
+that distance.
+
+**Bloom is in the pipeline, not in the scene.** `StageProfile.post` routes the
+frame through a `RenderPipeline`: a scene pass, bloom over anything brighter
+than the threshold in linear light, a vignette, tone mapping, then FXAA. The
+scene pass is deliberately not multisampled: with every place open on an Iris
+Xe, 4× MSAA measured 34.8 fps against about 40 without, and FXAA's cost was
+inside run-to-run noise (real GPU via `PERF_GPU=1`, vsync-quantised, so read
+it as a direction rather than a size). It is what makes windows and lamps glow without a light or a
+sprite each. Still-capture scripts draw through it with
+`scene.userData.drawFrame()`, since stepping the loop would let the chase
+camera redraw first.
 
 ## What the census asserts
 
@@ -91,9 +108,9 @@ materials, geometries or shadow casters drift past their ceilings.
 
 | | Ceiling | Reading with every place open |
 | --- | --- | --- |
-| Distinct materials | 560 | 499 |
+| Distinct materials | 560 | 495 |
 | Distinct geometries | 380 | 328 |
-| Shadow casters | 2,380 | 2,298 |
+| Shadow casters | 2,160 | 2,076 |
 | Lights | must not change | 17, village and full world alike |
 
 The ceilings are deliberately tight. The mistake they exist to catch is somebody
@@ -110,6 +127,11 @@ headroom). The treasures' cost is still real; it is bounded by
 `MATERIAL_WORLD_CAP` plus its per-place allowance, 38 with everything open.
 
 ## Measuring by hand
+
+The intro card is in the first chunk (about 60 KB gzipped) and everything that
+needs three.js is in `GameShell`, fetched as soon as the page runs, so the card
+paints while the rest downloads.
+
 
 Two scripts alongside the census cover what a ceiling cannot assert:
 
@@ -184,11 +206,11 @@ and costs nothing structural.
   is a visual change someone should look at. The remaining caster trim — the
   treasures, the mugs and coals in the Hollow, the small stones — is the largest
   piece left.
-- **There is no adaptive quality.** `dpr={[1, 1.85]}` is ambitious for a phone.
-  A rolling frame-time window stepping down dpr, then shadow map size (2048 →
-  1024), then snowfall count (220 flakes have their matrices composed on the CPU
-  and re-uploaded every frame) is the safety net that would keep a weak device
-  playable.
+- **Adaptive quality covers resolution only.** `AdaptiveResolution` in `Stage`
+  starts at the profile's `dpr` ceiling (capped at the screen's own ratio) and
+  steps down by 0.25 towards the floor while smoothed frames run past 1/48 s,
+  climbing back after six calm seconds. The next rungs, shadow map size
+  (2048 → 1024) and snowfall count, are not wired to it yet.
 - **Nothing here has been measured on real hardware.** The diagnosis is
   structural and will hold; the *sizes* of the wins should be confirmed on a
   mid-range phone before deciding how far down this list to go.

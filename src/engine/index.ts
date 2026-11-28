@@ -21,11 +21,23 @@
  * - `ChaseCamera` / `cameraFraming` — an orbiting follow camera and its
  *   arithmetic, tested without a scene.
  * - `input` — keyboard, touch and joystick normalised into one set of actions.
+ * - `PhysicsWorld` / `collision` — fixed boxes and one walking body, as pure
+ *   arithmetic rather than a two-megabyte physics engine.
  * - `RepeatedProp` — a prop that repeats and moves as one, described as
  *   positions rather than meshes.
  */
 
-export { Stage, PhysicsWorld, type StageProfile, type PhysicsProfile, type KeyLight } from "./Stage";
+export { Stage, type StageProfile, type KeyLight } from "./Stage";
+export type { PostProfile } from "./PostStage";
+export { PhysicsWorld, BoxCollider, usePhysics } from "./PhysicsWorld";
+export {
+  advanceCharacter,
+  stepCharacter,
+  type CharacterBody,
+  type CharacterShape,
+  type ColliderBox,
+  type PhysicsProfile,
+} from "./collision";
 export { surfaces, shapes, type StandardSurface } from "./surfaces";
 export { lightPool, rankLit, type LightClaim, type LightRequest } from "./lightPool";
 export { PointLightPool, PooledLight, usePooledLight } from "./PointLightPool";

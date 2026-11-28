@@ -50,13 +50,13 @@ Pure gameplay rules live in focused modules:
 - [`src/snowpeople/building/identity.ts`](src/snowpeople/building/identity.ts) turns a loadout into the friend it makes: their name, their title, and the signature that says how they were rolled and what their face does.
 - [`src/snowpeople/building/construction.ts`](src/snowpeople/building/construction.ts) validates a loadout and derives a snow person's personality, animation values, route, and capabilities.
 - [`src/world/village/segmentDefinitions.ts`](src/world/village/segmentDefinitions.ts) holds the segment, wall and gate tables, and scores a completed friend's traits against the places they could still open.
-- [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and reads back off the same tables the room each place occupies — which is what "where is she allowed to be" means, and what the boundary is tested against. [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path, its walkable stretches, and its length.
+- [`src/world/village/boundaries.ts`](src/world/village/boundaries.ts) turns those tables into wall colliders, and reads back off the same tables the room each place occupies — which is what "where is she allowed to be" means, and what the boundary is tested against. [`trailPath.ts`](src/world/village/trailPath.ts) turns a route into the sampled path and its length.
 
 React components call these rules and render their results. Per-frame transient values (physics handles, character stride, camera interpolation) stay in refs instead of causing React renders.
 
 ## World and content definitions
 
-The compact hand-authored village is in [`src/world/village`](src/world/village). It uses simple procedural geometry and Rapier colliders. Its fixed contents — cottages, pines, lamp posts and the footprints a path must not run through — are data in [`villageLayout.ts`](src/world/village/villageLayout.ts) rather than inline JSX, so the routes friends walk can be checked against them. Material spawn constraints refer to semantic zones rather than arbitrary world-wide coordinates.
+The compact hand-authored village is in [`src/world/village`](src/world/village). It uses simple procedural geometry and the harness's box colliders. Its fixed contents — cottages, pines, lamp posts and the footprints a path must not run through — are data in [`villageLayout.ts`](src/world/village/villageLayout.ts) rather than inline JSX, so the routes friends walk can be checked against them. Material spawn constraints refer to semantic zones rather than arbitrary world-wide coordinates.
 
 ## Opening a new place
 
@@ -69,13 +69,13 @@ There are eight authored places beyond the starting village, and reaching one is
 
 `Starfall Overlook` is reached through the Whispering Glade rather than from the village, which is what `requires` and `trailFrom` exist for: its doorway is cut in the glade's far wall, and its path is only drawn from where the glade's path ended. `Candlewick Workshop` hangs off the market the same way, and `Sugarloaf Slopes` off the overlook — so its walk is village, glade, ridge, run.
 
-`trailPath.test.ts` guards the placement invariants that are easy to break by hand: every authored route stays a path's width clear of every cottage, pine, lamp post and fence; every route passes through the doorway it opens; and its walkable stretches cover the whole of it.
+`trailPath.test.ts` guards the placement invariants that are easy to break by hand: every authored route stays a path's width clear of every cottage, pine, lamp post and fence; and every route passes through the doorway it opens.
 
 ## Where the child may go
 
 Two rules, and between them they say everything about the edges of the world:
 
-- **There is floor everywhere.** One collider, `WORLD_FLOOR_HALF_SIZE` across, reaching past the furthest place there is. No place brings its own slab: a slab that stops short of its own wall is a hole, and a hole under an open gate drops the child out of the world.
+- **There is floor everywhere.** One collider, `WORLD_FLOOR_HALF_SIZE` across, reaching past the furthest place there is. No place brings its own slab, and no trail does either: a slab that stops short of its own wall is a hole, and a hole under an open gate drops the child out of the world.
 - **Walls decide the rest.** Every room is closed: the village by its four sides, each place by the three walls it owns plus the wall it hangs off, with the doorway cut where a gate says.
 
 Neither rule can be eyeballed from a table of numbers, so `boundaries.test.ts` checks them the way a player would find the gap — it floods the world from where the child starts and looks at where the water reaches, for an untouched village, for each place while a friend is still walking to it, and for the finished world. Anywhere the flood arrives that no room contains is a way out; anywhere a place's route ends that it cannot reach is a door that never opened. The child is a point in that test and the walls are their true size, which is the most generous reading there is: what a point cannot slip through, a body half a metre across certainly cannot.
@@ -148,7 +148,7 @@ Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived
 
 ## Input and rendering decisions
 
-`src/engine/input/inputController.ts` normalizes keyboard and touch into `move`, `jump`, `interact`, camera orbit, and camera zoom actions. Player gameplay never checks DOM keys directly. Movement is projected through the current camera yaw in `src/engine/input/movement.ts`, so left/right remains screen-relative after orbiting. Rapier owns grounding, gravity, house/tree boundaries, and the player collider.
+`src/engine/input/inputController.ts` normalizes keyboard and touch into `move`, `jump`, `interact`, camera orbit, and camera zoom actions. Player gameplay never checks DOM keys directly. Movement is projected through the current camera yaw in `src/engine/input/movement.ts`, so left/right remains screen-relative after orbiting. Grounding, gravity, and walls are [`engine/collision.ts`](src/engine/collision.ts): every collider in the world is a fixed box turned about the vertical, registered by `<BoxCollider>` when it mounts, and the child is one upright cylinder stepped against them at a fixed rate. That is the whole of what the game asked of a physics engine, so it is about two hundred lines of tested arithmetic instead of two megabytes of WebAssembly. A ledge under `PLAYER_SHAPE.stepHeight` is stepped onto, which is what makes the jetty and the viewing deck walkable; the body arrives on it in one step and the model eases up after it.
 
 Three decisions exist because a phone has one thumb and no hover:
 
@@ -162,17 +162,17 @@ Three decisions exist because a phone has one thumb and no hover:
 
 There is one exception, and it is a sharp one: **a material that is animated has to be private.** A shared material belongs to every mesh using it, so writing to one writes to all of them — share the material a treasure fades in and every treasure in the world flashes together. The handful of things that animate their own material stay written as JSX for exactly that reason, and each says so where it sits: the treasures' scuff and glow ring, the rising pieces' puff rings, the chimney, oven and cocoa smoke, and the aurora's ribbons. `DetailGround`'s plane is the same story for geometry: it displaces its own vertices.
 
-**A prop that repeats and moves as one is described in [`RepeatedProp`](src/engine/RepeatedProp.tsx)** — a platform's perimeter bank, a bunting string, a woodpile, the distant ridges — as a list of positions rather than a list of meshes. Repeats that animate separately do not belong there: crates that rise a fraction of a second apart each need their own transform. `RepeatedProp` owns the decision of *how* those repeats are drawn, in one word: batching them into an `InstancedMesh` is the obvious answer and measures 2–3× worse on the reveal frame, so today it draws separate meshes. The measurements, and what would change the answer, are in its doc comment and in [docs/performance.md](docs/performance.md).
+**A prop that repeats and moves as one is described in [`RepeatedProp`](src/engine/RepeatedProp.tsx)** — a platform’s perimeter bank, a bunting string, a woodpile, a fence — as a list of positions rather than a list of meshes. Repeats that animate separately do not belong there: crates that rise a fraction of a second apart each need their own transform. `RepeatedProp` owns the decision of *how* those repeats are drawn, in one word: batching them into an `InstancedMesh` is the obvious answer and measures 2–3× worse on the reveal frame, so today it draws separate meshes. The measurements, and what would change the answer, are in its doc comment and in [docs/performance.md](docs/performance.md).
 
 Folding a parent group's transform into a repeat is where this goes wrong quietly: an offset written in the group's own turned frame has to be turned back out, or the prop moves.
 
-[`Stage`](src/engine/Stage.tsx) creates Three.js's asynchronous `WebGPURenderer` through React Three Fiber, tone-maps it, turns on soft shadows, mounts the light pool and installs the census probe. The renderer uses WebGPU when available and its WebGL 2 backend otherwise. What is left in `GameCanvas.tsx` is the one thing only this game can say — what is in the world, and which of it is physical. R3F is the scene composition layer; mutable frame work stays in small adapters such as `Player`, `ChaseCamera`, and `SnowPersonActor`.
+[`Stage`](src/engine/Stage.tsx) creates Three.js's asynchronous `WebGPURenderer` through React Three Fiber, tone-maps it, turns on soft shadows, mounts the light pool and installs the census probe. It also steps the pixel ratio down on a device that cannot hold the frame rate (`adaptiveResolution.ts`, pure and tested), and, when the profile asks for `post`, draws the frame through a bloom-and-vignette pipeline (`PostStage.tsx`). The renderer uses WebGPU when available and its WebGL 2 backend otherwise. What is left in `GameCanvas.tsx` is the one thing only this game can say — what is in the world, and which of it is physical. R3F is the scene composition layer; mutable frame work stays in small adapters such as `Player`, `ChaseCamera`, and `SnowPersonActor`.
 
 ## The child
 
 She is three files, and they are separate on purpose.
 
-[`Player.tsx`](src/player/Player.tsx) owns physics, interaction, and the clocks: how much of a walk she is doing, how hard she is turning, how far off the ground she is. All three are smoothed rather than switched, so starting, stopping and jumping are blends and never snaps. Her pace comes from the velocity Rapier actually resolved rather than from the stick, so walking into a wall stops the walk instead of running on the spot.
+[`Player.tsx`](src/player/Player.tsx) owns physics, interaction, and the clocks: how much of a walk she is doing, how hard she is turning, how far off the ground she is. All three are smoothed rather than switched, so starting, stopping and jumping are blends and never snaps. Her pace comes from the velocity the collision step actually resolved rather than from the stick, so walking into a wall stops the walk instead of running on the spot.
 
 [`childPose.ts`](src/player/childPose.ts) turns those into a pose, as a pure function of one phase angle. It is separate because the walk is arithmetic, and arithmetic can be tested: that each arm swings against the leg below it, that a knee never folds the wrong way and folds while the foot is being carried rather than while it takes her weight, that her hips rise twice a cycle, and that she looks into a turn. What makes a body read as *walking* is mostly the parts that lag — the fold of a knee, shoulders turning against hips, a plait arriving a beat after the head it hangs off — and none of that is checkable by eye.
 

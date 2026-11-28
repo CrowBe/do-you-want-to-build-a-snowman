@@ -14,7 +14,7 @@
 import { mkdir } from "node:fs/promises";
 import { openEverything, sleep, withPage } from "./perf-probe-harness.mjs";
 
-const outputDirectory = process.argv[2];
+const outputDirectory = process.argv.slice(2).find((argument) => !argument.startsWith("--"));
 if (!outputDirectory) {
   process.stderr.write("usage: node scripts/perf-shots.mjs <output-directory>\n");
   process.exit(1);
@@ -71,18 +71,25 @@ const freezeClock = (page) =>
     state.clock.elapsedTime = reading;
   }, CLOCK_READING);
 
-const frameShot = (page, shot) =>
+/** One step of the loop, so everything animated lands on the frozen reading. */
+const stepLoop = (page) =>
+  page.evaluate(() => window.__perf.scene.__r3f.root.getState().advance(performance.now()));
+
+/**
+ * Place the camera and draw. Not in the same tick as `stepLoop`: stepping the
+ * loop lets the chase camera draw its own view, and a post-processing pass
+ * renders the scene at most once per animation frame, so a draw straight after
+ * it would hand back that view instead of this one.
+ */
+const drawShot = (page, shot) =>
   page.evaluate((shot) => {
     const state = window.__perf.scene.__r3f.root.getState();
     state.camera.position.set(...shot.from);
     state.camera.lookAt(...shot.at);
     state.camera.updateMatrixWorld();
-    // One step of the loop, so everything animated lands on the frozen reading.
-    state.advance(performance.now());
-    state.camera.position.set(...shot.from);
-    state.camera.lookAt(...shot.at);
-    state.camera.updateMatrixWorld();
-    state.gl.render(window.__perf.scene, state.camera);
+    const scene = window.__perf.scene;
+    if (scene.userData.drawFrame) scene.userData.drawFrame();
+    else state.gl.render(scene, state.camera);
   }, shot);
 
 const resume = (page) =>
@@ -94,11 +101,12 @@ const resume = (page) =>
   });
 
 const take = async (page, shot) => {
-  await frameShot(page, shot);
+  await stepLoop(page);
+  await sleep(100);
+  await drawShot(page, shot);
   await sleep(600);
-  // Rendered with the loop stopped, so what is on the canvas now is the shot —
-  // but WebGPU hands frames over asynchronously, so draw it twice.
-  await frameShot(page, shot);
+  // WebGPU hands frames over asynchronously, so draw it twice.
+  await drawShot(page, shot);
   await sleep(600);
   await page.screenshot({ path: `${outputDirectory}/${shot.name}.png` });
   process.stdout.write(`${outputDirectory}/${shot.name}.png\n`);
@@ -150,4 +158,4 @@ await withPage(async (page) => {
   await sleep(3000);
   await page.screenshot({ path: `${outputDirectory}/builder-preview.png` });
   process.stdout.write(`${outputDirectory}/builder-preview.png\n`);
-});
+}, { start: process.argv.includes("--start") });

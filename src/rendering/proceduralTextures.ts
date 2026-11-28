@@ -517,3 +517,42 @@ export function getWeaveSurface() {
   });
   return weaveSurface;
 }
+
+let auroraTexture: CanvasTexture | null = null;
+
+/**
+ * An aurora curtain, for additive blending: black is invisible, so the shape
+ * is all in the brightness. Bright along the hem, fading upwards, soft at both
+ * sides, and combed into vertical streaks — without it a ribbon is a lit
+ * rectangle hanging in the sky.
+ */
+export function getAuroraTexture() {
+  if (auroraTexture) return auroraTexture;
+
+  const width = 256;
+  const height = 128;
+  const { canvas, context } = createCanvas(width, height);
+  const image = context.createImageData(width, height);
+  for (let x = 0; x < width; x += 1) {
+    const u = x / (width - 1);
+    const sides = Math.sin(Math.PI * u) ** 1.6;
+    const streak =
+      0.55 + 0.25 * Math.sin(u * 47.0) + 0.2 * Math.sin(u * 113.0 + 1.7) * Math.sin(u * 19.0);
+    // The hem wanders, so the curtain's lower edge is a fold rather than a ruler.
+    const hem = 0.78 + 0.08 * Math.sin(u * 9.0) + 0.04 * Math.sin(u * 23.0);
+    for (let y = 0; y < height; y += 1) {
+      const v = y / (height - 1);
+      const below = v > hem ? Math.exp(-(((v - hem) * 40) ** 2)) : 1;
+      const rise = v <= hem ? Math.pow(v / hem, 2.2) : 1;
+      const value = Math.max(0, Math.min(1, sides * streak * rise * below));
+      const index = (y * width + x) * 4;
+      image.data[index] = image.data[index + 1] = image.data[index + 2] = Math.round(value * 255);
+      image.data[index + 3] = 255;
+    }
+  }
+  context.putImageData(image, 0, 0);
+
+  auroraTexture = new CanvasTexture(canvas);
+  auroraTexture.colorSpace = SRGBColorSpace;
+  return auroraTexture;
+}

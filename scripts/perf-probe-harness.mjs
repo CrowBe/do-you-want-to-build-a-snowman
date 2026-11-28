@@ -33,7 +33,12 @@ export async function withPage(run, { viewport = { width: 960, height: 600 }, st
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    // The software rasteriser by default, so counts and ratios are comparable
+    // between machines. PERF_GPU=1 uses the machine's own GPU through Vulkan
+    // instead — real frame rates, and the WebGPU path rather than the fallback.
+    args: process.env.PERF_GPU
+      ? ["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=vulkan", "--enable-features=Vulkan,WebGPU", "--enable-unsafe-webgpu"]
+      : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
 
   try {

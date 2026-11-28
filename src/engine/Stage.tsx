@@ -1,10 +1,11 @@
-import { Suspense, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
-import { Physics } from "@react-three/rapier";
+import { Suspense, useMemo, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PCFSoftShadowMap } from "three";
 import { NeutralToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu";
 import { PointLightPool } from "./PointLightPool";
 import { installCensusProbe } from "./census";
+import { createResolutionGovernor } from "./adaptiveResolution";
+import { PostStage, type PostProfile } from "./PostStage";
 import type { Vec3 } from "./types";
 
 /**
@@ -19,8 +20,7 @@ import type { Vec3 } from "./types";
  * So the split is the interface. A `StageProfile` is everything a game decides
  * about how its world is lit and rendered — declared as data, not as JSX. What
  * a game does not decide is in here: which renderer, how it is initialised,
- * tone mapping, shadow type, the fixed point-light pool, the physics world, and
- * the census probe a performance run drives.
+ * tone mapping, shadow type, the fixed point-light pool, and the census probe a performance run drives.
  *
  * The three rules the harness is opinionated about, all of them measured:
  *
@@ -56,7 +56,10 @@ export interface StageProfile {
   background: string;
   fog: { color: string; near: number; far: number };
   camera: { position: Vec3; fov: number; near: number; far: number };
-  /** Device pixel ratio clamp: [floor, ceiling]. */
+  /**
+   * Device pixel ratio range: [floor, ceiling]. The stage starts at the ceiling
+   * and steps down towards the floor while frames run long.
+   */
   dpr: [number, number];
   /**
    * Exposure after tone mapping. Bright scenes need headroom or every surface
@@ -71,30 +74,8 @@ export interface StageProfile {
   fills: readonly KeyLight[];
   /** How many real point lights exist, ever. */
   pointLightBudget: number;
-}
-
-export interface PhysicsProfile {
-  gravity: Vec3;
-  timeStep: number;
-}
-
-/**
- * The physics world. Separate from `Stage` because only some of a scene belongs
- * in it: colliders and characters do, ground decoration and atmosphere do not,
- * and a game says which by where it nests them.
- */
-export function PhysicsWorld({
-  profile,
-  children,
-}: {
-  profile: PhysicsProfile;
-  children: ReactNode;
-}) {
-  return (
-    <Physics gravity={[...profile.gravity]} timeStep={profile.timeStep}>
-      {children}
-    </Physics>
-  );
+  /** Bloom and vignette. Omitted, the scene is drawn straight to the screen. */
+  post?: PostProfile;
 }
 
 function Sun({ light }: { light: KeyLight }) {
@@ -120,6 +101,23 @@ function Sun({ light }: { light: KeyLight }) {
       shadow-radius={shadow.radius}
     />
   );
+}
+
+/** Trades sharpness for smoothness on a device that cannot hold the frame rate. */
+function AdaptiveResolution({ range }: { range: readonly [number, number] }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const deviceRatio = typeof window === "undefined" ? 1 : window.devicePixelRatio;
+  // The ceiling is the screen's own ratio where that is lower: there is no
+  // sharpness to buy above it.
+  const governor = useMemo(
+    () => createResolutionGovernor([range[0], Math.max(range[0], Math.min(range[1], deviceRatio))]),
+    [range, deviceRatio],
+  );
+  useFrame((_, delta) => {
+    const before = governor.dpr;
+    if (governor.sample(delta) !== before) setDpr(governor.dpr);
+  });
+  return null;
 }
 
 export function Stage({ profile, children }: { profile: StageProfile; children: ReactNode }) {
@@ -164,6 +162,8 @@ export function Stage({ profile, children }: { profile: StageProfile; children: 
           of lights. Nothing else may mount one: the count has to stay still or
           the whole scene's shaders recompile. */}
       <PointLightPool budget={profile.pointLightBudget} />
+      <AdaptiveResolution range={profile.dpr} />
+      {profile.post ? <PostStage profile={profile.post} /> : null}
 
       <Suspense fallback={null}>{children}</Suspense>
     </Canvas>

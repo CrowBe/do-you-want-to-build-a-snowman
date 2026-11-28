@@ -1,9 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { DoubleSide, type Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import { PooledLight } from "../../../engine";
 import { getSmokeTexture } from "../../../rendering/proceduralTextures";
@@ -337,15 +336,14 @@ export function EmberlightHollow({ segment }: { segment: VillageSegmentState }) 
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[3.6, 0.5, 6]} position={[-17.6, -0.48, -2.4]} friction={0.8} />
-        <CuboidCollider args={[1.6, 1.4, 1.2]} position={[-19.5, 1.4, -2.4]} />
-        <CuboidCollider args={[1.25, 0.4, 0.5]} position={[-17.2, 0.4, 1]} />
-        <CuboidCollider args={[1.25, 0.4, 0.5]} position={[-17.4, 0.4, -5.8]} />
+      <group>
+        <BoxCollider args={[1.6, 1.4, 1.2]} position={[-19.5, 1.4, -2.4]} />
+        <BoxCollider args={[1.25, 0.4, 0.5]} position={[-17.2, 0.4, 1]} />
+        <BoxCollider args={[1.25, 0.4, 0.5]} position={[-17.4, 0.4, -5.8]} />
         {([[-15.2, -7.6], [-15.4, 2.8]] as const).map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
         ))}
-      </RigidBody>
+      </group>
 
       <SnowPlatform
         centre={[-17.6, -2.4]}

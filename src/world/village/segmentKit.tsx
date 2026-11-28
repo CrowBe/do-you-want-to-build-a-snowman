@@ -251,7 +251,9 @@ export function SnowPlatform({
   const bank = useMemo<PropInstance[]>(() => {
     const mounds: PropInstance[] = [];
     const perimeter = 2 * (width + depth);
-    const count = Math.round(perimeter / 1.05);
+    // Spaced closer than they are long, so neighbours overlap into one drift
+    // rather than standing apart as a string of beads.
+    const count = Math.round(perimeter / 0.78);
 
     for (let index = 0; index < count; index += 1) {
       // Walk the rectangle's edge, then push each mound a little outwards.
@@ -283,10 +285,13 @@ export function SnowPlatform({
       const blocked = gaps.some(([gapX, gapZ, radius]) => Math.hypot(px - gapX, pz - gapZ) < radius);
       if (blocked) continue;
 
+      // Long axis along the edge: a bank is a ridge shouldered up beside the
+      // platform, and a mound turned across it reads as a snowball.
+      const alongEdge = outZ !== 0 ? 0 : Math.PI / 2;
       mounds.push({
-        position: [px + outX * (0.1 + jitter * 0.2), 0.02, pz + outZ * (0.1 + jitter * 0.2)],
-        scale: [0.62 + jitter * 0.55, 0.26 + noise(index * 5.7) * 0.24, 0.5 + noise(index * 2.3) * 0.4],
-        rotation: noise(index * 7.9) * Math.PI,
+        position: [px + outX * (0.12 + jitter * 0.22), 0.02, pz + outZ * (0.12 + jitter * 0.22)],
+        scale: [0.85 + jitter * 0.45, 0.2 + noise(index * 5.7) * 0.22, 0.42 + noise(index * 2.3) * 0.22],
+        rotation: alongEdge + (noise(index * 7.9) - 0.5) * 0.5,
         color: index % 3 ? "#eef4f9" : "#e6eef6",
       });
     }
@@ -300,11 +305,13 @@ export function SnowPlatform({
       </RisingPiece>
       <RisingPiece position={[x, 0.005, z]} delay={0.08} revealedAt={revealedAt}>
         <group>
+          {/* Not shadow casters: a bank a quarter of a metre high throws a
+              sliver beside itself, and there are 250 of them with every
+              place open. */}
           <RepeatedProp
-            geometry={shapes.sphere(1, 12, 8)}
+            geometry={shapes.sphere(1, 16, 10)}
             surface={{ roughness: 0.98 }}
             instances={bank}
-            castShadow
             receiveShadow
           />
         </group>

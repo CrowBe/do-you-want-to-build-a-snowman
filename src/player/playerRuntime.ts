@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import { defineFrameRuntime } from "../engine";
+import { defineFrameRuntime, type CharacterBody } from "../engine";
 import { PLAYER_START_POSITION } from "../game/constants";
 import { VILLAGE_CAMERA } from "../rendering/villageStage";
 
@@ -11,8 +11,13 @@ import { VILLAGE_CAMERA } from "../rendering/villageStage";
  * spawner keeps treasures away from it. It is deliberately not in the store —
  * it changes sixty times a second and no saved run owns it.
  */
+const [startX, startY, startZ] = PLAYER_START_POSITION;
+const position = new Vector3(startX, startY, startZ);
+
 export const playerRuntime = defineFrameRuntime("player", {
-  position: new Vector3(...PLAYER_START_POSITION),
+  position,
+  /** Her physical body. Its position *is* `position`, so there is one copy of where she is. */
+  body: { position, velocity: { x: 0, y: 0, z: 0 }, grounded: false } as CharacterBody,
   heading: 0,
   cameraYaw: VILLAGE_CAMERA.initialYaw,
   /** True while the child is walking, so the camera knows when to fall in behind. */
@@ -20,7 +25,9 @@ export const playerRuntime = defineFrameRuntime("player", {
   /** True while a tapped treasure is steering the child rather than the player. */
   autoSteering: false,
   reset() {
-    this.position.set(...PLAYER_START_POSITION);
+    this.position.set(startX, startY, startZ);
+    this.body.velocity = { x: 0, y: 0, z: 0 };
+    this.body.grounded = false;
     this.heading = 0;
     this.cameraYaw = VILLAGE_CAMERA.initialYaw;
     this.moving = false;
