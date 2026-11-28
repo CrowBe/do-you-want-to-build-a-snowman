@@ -98,7 +98,7 @@ function PathStones({ stones }: { stones: GroundInstance[] }) {
   return (
     <instancedMesh
       ref={mesh}
-      args={[shapes.dodecahedron(1, 0), surfaces.standard({ color: "#eef4f9", roughness: 1 }), stones.length]}
+      args={[shapes.dodecahedron(1, 1), surfaces.standard({ color: "#eef4f9", roughness: 1 }), stones.length]}
       receiveShadow
     />
   );

@@ -1,9 +1,17 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BackSide, Color, Object3D, type InstancedMesh } from "three";
+import {
+  AdditiveBlending,
+  BackSide,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Object3D,
+  type InstancedMesh,
+} from "three";
 import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
-import { RepeatedProp, shapes, surfaces } from "../engine";
-import type { PropInstance } from "../engine";
+import { shapes, surfaces } from "../engine";
 import { getFlakeTexture, getSkyGradientTexture } from "./proceduralTextures";
 
 const flakeDummy = new Object3D();
@@ -31,71 +39,106 @@ function SkyDome() {
   );
 }
 
-const RIDGE_RINGS = [
-  { count: 22, distance: 40, height: 5.4, radius: 7.6, color: "#9dbdd0", snow: "#dceaf2", spread: 3.2 },
-  { count: 20, distance: 52, height: 7.8, radius: 9.4, color: "#adc8d8", snow: "#e6f0f6", spread: 4.4 },
-  { count: 16, distance: 63, height: 10.6, radius: 12, color: "#bcd3e0", snow: "#eef5f9", spread: 5.5 },
-];
-
 /**
- * Three rings of ridges at increasing distance. Each ring is flatter, paler and
- * more fog-bound than the one in front, which is what reads as depth — the old
- * single ring of tall cones sat too close and cut hard silhouettes into the sky.
+ * The mountains, as a storybook backdrop: three rings of cut-out ridgeline at
+ * increasing distance, each lower-contrast and paler than the one in front.
  *
- * Fifty-eight ridges, each a cone and a snow cap: 116 meshes on the horizon that
- * never move, so they are two instanced meshes. Every cone is the same shape at a
- * different size, which is what makes a unit cone and a per-instance scale work.
+ * They are unlit on purpose. A lit cone at sixty metres shades into a fan of
+ * bands and reads as a party hat; a painted silhouette reads as a mountain. The
+ * snow is in the vertex colours, laid on wherever the profile climbs high, so a
+ * ring is one mesh and the whole horizon is three.
  */
-function DistantRidges() {
-  const { rock, snow } = useMemo(() => {
-    const rock: PropInstance[] = [];
-    const snow: PropInstance[] = [];
+const BACKDROP_RINGS = [
+  // The haze is painted in rather than left to the fog: fogged, all three
+  // rings came out the colour of the sky and the horizon went blank.
+  { radius: 46, base: 4, peaks: 15, rock: "#6c8ca8", snow: "#e2edf5", seed: 1 },
+  { radius: 58, base: 8, peaks: 21, rock: "#93afc5", snow: "#e9f1f7", seed: 7 },
+  { radius: 72, base: 12, peaks: 27, rock: "#afc4d4", snow: "#eef4f8", seed: 13 },
+] as const;
 
-    RIDGE_RINGS.forEach((ring, ringIndex) => {
-      for (let index = 0; index < ring.count; index += 1) {
-        const seed = ringIndex * 100 + index;
-        const angle = (index / ring.count) * Math.PI * 2 + hash(seed) * 0.18;
-        const distance = ring.distance + (hash(seed * 3.1) - 0.5) * ring.spread * 2;
-        const height = ring.height * (0.72 + hash(seed * 5.7) * 0.62);
-        const radius = ring.radius * (0.78 + hash(seed * 2.3) * 0.5);
-        const turn = angle * 0.6 + hash(seed * 7.9);
-        const x = Math.sin(angle) * distance;
-        const z = Math.cos(angle) * distance;
+/** Smooth 1D value noise on a loop, so a ring closes without a seam. */
+function ridgeProfile(u: number, seed: number) {
+  let height = 0;
+  let amplitude = 1;
+  let total = 0;
+  for (let octave = 0; octave < 4; octave += 1) {
+    const frequency = 9 * 2 ** octave;
+    const x = u * frequency;
+    const i = Math.floor(x);
+    const f = x - i;
+    const a = hash(seed * 31 + octave * 7 + (i % frequency));
+    const b = hash(seed * 31 + octave * 7 + ((i + 1) % frequency));
+    const t = f * f * (3 - 2 * f);
+    // Ridged: folding the noise about its middle turns round hills into
+    // summits with a crease along the top.
+    height += (1 - Math.abs(2 * (a + (b - a) * t) - 1)) * amplitude;
+    total += amplitude;
+    amplitude *= 0.48;
+  }
+  return height / total;
+}
 
-        // The ridge used to sit in a group turned about its foot, with the cones
-        // lifted inside it. A turn about Y leaves a straight-up offset where it
-        // was, so folding the group's rotation into each instance is exact.
-        rock.push({
-          position: [x, -2.2 + height * 0.45, z],
-          rotation: turn,
-          scale: [radius, height * 0.9, radius * 0.6],
-          color: ring.color,
-        });
-        snow.push({
-          position: [x, -2.2 + height * 0.76, z],
-          rotation: turn,
-          scale: [radius * 0.66 * 1.01, height * 0.62 * 0.42, radius * 0.66 * 0.61],
-          color: ring.snow,
-        });
+function buildBackdrop() {
+  const segments = 360;
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const rock = new Color();
+  const snow = new Color();
+  const mixed = new Color();
+
+  BACKDROP_RINGS.forEach((ring) => {
+    rock.set(ring.rock);
+    snow.set(ring.snow);
+    const first = positions.length / 3;
+    for (let index = 0; index <= segments; index += 1) {
+      const u = index / segments;
+      const angle = u * Math.PI * 2;
+      // Peaky rather than rolling: squaring the profile sharpens summits and
+      // widens the saddles between them.
+      const shape = ridgeProfile(u, ring.seed) ** 2.4;
+      const top = ring.base * 0.4 + shape * ring.peaks;
+      const x = Math.sin(angle) * ring.radius;
+      const z = Math.cos(angle) * ring.radius;
+      // Four vertices per column: the foot, the snowline twice (once in rock,
+      // once in snow) and the summit. Doubling the snowline gives the cap a
+      // painted edge instead of a fade, and jittering it makes the edge ragged
+      // the way snow lies in gullies. Taller peaks carry deeper caps.
+      const lift = top - ring.base * 0.4;
+      const ragged = 0.6 * Math.sin(u * 211 + ring.seed) + 0.4 * Math.sin(u * 517 + ring.seed * 3);
+      const snowline = top - Math.max(0.3, lift * (0.18 + 0.16 * shape) + ragged);
+      positions.push(x, -3, z, x, snowline, z, x, snowline, z, x, top, z);
+      colors.push(rock.r, rock.g, rock.b);
+      mixed.copy(rock).lerp(snow, 0.18);
+      colors.push(mixed.r, mixed.g, mixed.b);
+      mixed.copy(rock).lerp(snow, 0.82);
+      colors.push(mixed.r, mixed.g, mixed.b);
+      colors.push(snow.r, snow.g, snow.b);
+      if (index < segments) {
+        const a = first + index * 4;
+        indices.push(a, a + 4, a + 1, a + 1, a + 4, a + 5, a + 2, a + 6, a + 3, a + 3, a + 6, a + 7);
       }
-    });
+    }
+  });
 
-    return { rock, snow };
-  }, []);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
 
+function DistantRidges() {
+  // One-off geometry, built once: nothing else will ever ask for this shape, so
+  // there is nothing for `shapes` to share.
+  const geometry = useMemo(() => buildBackdrop(), []);
   return (
-    <group>
-      <RepeatedProp
-        geometry={shapes.cone(1, 1, 7)}
-        surface={{ roughness: 1, flatShading: true }}
-        instances={rock}
-      />
-      <RepeatedProp
-        geometry={shapes.cone(1, 1, 7)}
-        surface={{ roughness: 1, flatShading: true }}
-        instances={snow}
-      />
-    </group>
+    <mesh
+      geometry={geometry}
+      material={surfaces.basic({ vertexColors: true, side: DoubleSide, fog: false })}
+      frustumCulled={false}
+    />
   );
 }
 
@@ -213,11 +256,16 @@ function Snowfall() {
   useFrame(({ clock, camera }) => {
     if (!near.current) return;
     const time = clock.elapsedTime;
+    // The flakes live in a 38 m box that wraps around the camera, so the snow
+    // falls wherever she has walked to rather than only over the square.
+    const cx = camera.position.x;
+    const cz = camera.position.z;
+    const wrap = (value: number, centre: number) => centre + ((((value - centre + 19) % 38) + 38) % 38) - 19;
     flakes.forEach((flake, index) => {
       flakeDummy.position.set(
-        flake.x + Math.sin(time * flake.drift + flake.phase) * 0.5,
+        wrap(flake.x + Math.sin(time * flake.drift + flake.phase) * 0.5, cx),
         0.4 + ((flake.y - time * flake.speed) % 13 + 13) % 13,
-        flake.z + Math.cos(time * 0.21 + flake.phase) * 0.32,
+        wrap(flake.z + Math.cos(time * 0.21 + flake.phase) * 0.32, cz),
       );
       // Billboard so the round sprite never shears into an ellipse.
       flakeDummy.quaternion.copy(camera.quaternion);

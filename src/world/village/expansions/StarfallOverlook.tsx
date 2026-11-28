@@ -1,3 +1,4 @@
+import { getAuroraTexture } from "../../../rendering/proceduralTextures";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from "three";
@@ -27,6 +28,7 @@ const STAR_COLORS = ["#a8d8ff", "#dff0ff", "#c3b7ff", "#ffe9a8"] as const;
 /** Curtains of northern light, drifting above the ridge. */
 function Aurora() {
   const group = useRef<Group>(null);
+  const curtain = useMemo(() => getAuroraTexture(), []);
 
   useFrame(({ clock }) => {
     const time = clock.elapsedTime;
@@ -35,7 +37,7 @@ function Aurora() {
       ribbon.rotation.z = Math.sin(time * 0.12 + index) * 0.12;
       ribbon.scale.x = 1 + Math.sin(time * 0.21 + index * 2.1) * 0.12;
       const material = (ribbon as Mesh).material as MeshBasicMaterial;
-      material.opacity = 0.16 + Math.sin(time * 0.33 + index * 1.9) * 0.09;
+      material.opacity = 0.42 + Math.sin(time * 0.33 + index * 1.9) * 0.18;
     });
   });
 
@@ -48,9 +50,10 @@ function Aurora() {
           key={index}
           position={[(index - 1) * 3.4, 9, -index * 2.2]}
           rotation={[0.24, (index - 1) * 0.28, 0]}
-          geometry={shapes.plane(7.5 - index * 1.1, 7 + index * 1.4, 1, 1)}
+          geometry={shapes.plane(11 - index * 1.4, 6 + index * 1.2, 1, 1)}
         >
           <meshBasicMaterial
+            map={curtain}
             color={index === 1 ? "#7ef0c8" : "#8fb8ff"}
             transparent
             opacity={0.18}

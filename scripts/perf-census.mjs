@@ -36,7 +36,7 @@ const BUDGETS = {
    * Distinct materials with every place open, treasures excluded (see
    * `readCensus`). Each one is its own shader.
    *
-   * The whole world costs 499 of these now that it is built out of
+   * The whole world costs 495 of these now that it is built out of
    * `engine/surfaces` — it was 2,794, one per mesh. This ceiling is deliberately
    * close to that: the failure it exists to catch is somebody writing
    * `<meshStandardMaterial color="#eef4f9" roughness={1} />` in JSX again, and a
@@ -54,11 +54,11 @@ const BUDGETS = {
    * individually. A ceiling to stop it drifting back up, not a target: the trim
    * of props too small to cast a readable shadow is only part done.
    *
-   * It was 2,200 when the world was five places, and the eight-place world
-   * costs 2,298 with the snow bare — about 300 a place, down from nearly 400.
-   * The ceiling moves with the world rather than with the appetite.
+   * The eight-place world costs 2,076 with the snow bare, since the platforms'
+   * perimeter banks left the pass. The ceiling moves with the world rather
+   * than with the appetite.
    */
-  shadowCasters: 2380,
+  shadowCasters: 2160,
   /** Objects one place is allowed to add in a single React commit. */
   objectsPerPlace: 500,
 };

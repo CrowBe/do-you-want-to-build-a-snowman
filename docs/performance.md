@@ -49,8 +49,8 @@ own plane geometry for the same reason — it displaces its own vertices.
 
 **A repeat that moves as one is described as data, and drawn as separate
 meshes.** [`RepeatedProp`](../src/engine/RepeatedProp.tsx) covers the platforms'
-perimeter banks (30–40 mounds each, around 180 across the places), the 58 distant
-ridges, the outer snowfield's 70 mounds, the bunting strings, the pines' tiers and
+perimeter banks (40–55 overlapping mounds each, around 250 across the places),
+the outer snowfield's 70 mounds, the bunting strings, the pines' tiers and
 snow clumps, the build circle's kerb, the fence posts, the jetty and deck planks,
 the fishing hut's stilts and nets, and the woodpiles. Batching those into
 `InstancedMesh` is the obvious implementation and measures worse on the frame that
@@ -79,8 +79,22 @@ frame callback rather than the 30–40 it has pieces, and the clock is read once
 frame rather than once per piece. A piece drops out of the registry when it lands.
 
 **Only things that cast a readable shadow are in the shadow pass.** Path stones,
-grass blades, bunting flags, crate slats, the snow caps that sit directly on the
-thing beneath them, and the child's own trim are all out of it.
+grass blades, bunting flags, crate slats, the platforms' perimeter banks, the
+snow caps that sit directly on the thing beneath them, and the child's own trim
+are all out of it.
+
+**The horizon is three meshes.** The mountains are three unlit rings of
+noise-profiled ridgeline with the snow in their vertex colours, built once in
+`Atmosphere`. They replaced 116 lit cones, which shaded into fans of bands at
+that distance.
+
+**Bloom is in the pipeline, not in the scene.** `StageProfile.post` routes the
+frame through a `RenderPipeline`: an MSAA scene pass, bloom over anything
+brighter than the threshold in linear light, and a vignette, with tone mapping
+moved to the end. It is what makes windows and lamps glow without a light or a
+sprite each. Still-capture scripts draw through it with
+`scene.userData.drawFrame()`, since stepping the loop would let the chase
+camera redraw first.
 
 ## What the census asserts
 
@@ -91,9 +105,9 @@ materials, geometries or shadow casters drift past their ceilings.
 
 | | Ceiling | Reading with every place open |
 | --- | --- | --- |
-| Distinct materials | 560 | 499 |
+| Distinct materials | 560 | 495 |
 | Distinct geometries | 380 | 328 |
-| Shadow casters | 2,380 | 2,298 |
+| Shadow casters | 2,160 | 2,076 |
 | Lights | must not change | 17, village and full world alike |
 
 The ceilings are deliberately tight. The mistake they exist to catch is somebody

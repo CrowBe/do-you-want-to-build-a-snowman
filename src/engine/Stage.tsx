@@ -5,6 +5,7 @@ import { NeutralToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu
 import { PointLightPool } from "./PointLightPool";
 import { installCensusProbe } from "./census";
 import { createResolutionGovernor } from "./adaptiveResolution";
+import { PostStage, type PostProfile } from "./PostStage";
 import type { Vec3 } from "./types";
 
 /**
@@ -73,6 +74,8 @@ export interface StageProfile {
   fills: readonly KeyLight[];
   /** How many real point lights exist, ever. */
   pointLightBudget: number;
+  /** Bloom and vignette. Omitted, the scene is drawn straight to the screen. */
+  post?: PostProfile;
 }
 
 function Sun({ light }: { light: KeyLight }) {
@@ -160,6 +163,7 @@ export function Stage({ profile, children }: { profile: StageProfile; children: 
           the whole scene's shaders recompile. */}
       <PointLightPool budget={profile.pointLightBudget} />
       <AdaptiveResolution range={profile.dpr} />
+      {profile.post ? <PostStage profile={profile.post} /> : null}
 
       <Suspense fallback={null}>{children}</Suspense>
     </Canvas>

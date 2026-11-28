@@ -50,6 +50,8 @@ export const WINTER_DUSK: StageProfile = {
    * seconds. Lamps claim from the pool instead — see `engine/lightPool`.
    */
   pointLightBudget: 12,
+  // Windows, lamps and the oven glow; sunlit snow sits just under the threshold.
+  post: { bloom: { strength: 0.55, radius: 0.5, threshold: 1.05 }, vignette: 0.22 },
 };
 
 export const VILLAGE_PHYSICS: PhysicsProfile = {

@@ -29,8 +29,8 @@ const RIBBON_COLORS = ["#e2687d", "#f7d06c", "#7fb8d8", "#8fc98a", "#c79ae0"] as
 /**
  * Paper lanterns strung up to dry.
  *
- * Not `Bunting`: these hang as lit boxes on a line rather than as flags, and
- * they are the yard's whole light at night. One instanced shade for the row,
+ * Not `Bunting`: these hang as glowing paper on a line rather than as flags, and
+ * they are the yard's whole light at night. One repeated shade for the row,
  * because the line sways as one piece.
  */
 function DryingLine({ from, to, count = 7 }: { from: Vec3; to: Vec3; count?: number }) {
@@ -38,22 +38,25 @@ function DryingLine({ from, to, count = 7 }: { from: Vec3; to: Vec3; count?: num
   const angle = Math.atan2(to[0] - from[0], to[2] - from[2]);
   const length = Math.hypot(to[0] - from[0], to[2] - from[2]);
 
-  const shades = useMemo<PropInstance[]>(
-    () => Array.from({ length: count }, (_, index) => {
+  const { shades, caps } = useMemo(() => {
+    const shades: PropInstance[] = [];
+    const caps: PropInstance[] = [];
+    for (let index = 0; index < count; index += 1) {
       const along = (index + 0.5) / count;
       const dip = Math.sin(along * Math.PI) * 0.36;
-      return {
-        position: [
-          from[0] + (to[0] - from[0]) * along,
-          from[1] + (to[1] - from[1]) * along - dip - 0.28,
-          from[2] + (to[2] - from[2]) * along,
-        ],
-        scale: [1, 0.9 + (index % 3) * 0.12, 1],
-        color: RIBBON_COLORS[index % RIBBON_COLORS.length],
-      };
-    }),
-    [count, from, to],
-  );
+      const x = from[0] + (to[0] - from[0]) * along;
+      const y = from[1] + (to[1] - from[1]) * along - dip - 0.3;
+      const z = from[2] + (to[2] - from[2]) * along;
+      const tall = 1 + (index % 3) * 0.1;
+      shades.push({ position: [x, y, z], scale: [0.15, 0.17 * tall, 0.15] });
+      // The paper glows the same warm white on every lantern; the colour is in
+      // the lacquered rims, which is how a paper lantern is actually made.
+      const color = RIBBON_COLORS[index % RIBBON_COLORS.length];
+      caps.push({ position: [x, y + 0.16 * tall, z], color });
+      caps.push({ position: [x, y - 0.16 * tall, z], color });
+    }
+    return { shades, caps };
+  }, [count, from, to]);
 
   useFrame(({ clock }) => {
     // The whole line breathes together, the way a strung line does in a draught.
@@ -71,10 +74,11 @@ function DryingLine({ from, to, count = 7 }: { from: Vec3; to: Vec3; count?: num
       {/* Emissive rather than lit: the yard's glow comes from the stove, and a
           light per lantern is exactly what the light pool exists to prevent. */}
       <RepeatedProp
-        geometry={shapes.cylinder(0.14, 0.14, 0.26, 8)}
-        surface={{ emissiveIntensity: 1.5, roughness: 0.5 }}
+        geometry={shapes.sphere(1, 16, 12)}
+        surface={{ color: "#ffe6bd", emissive: "#ffae52", emissiveIntensity: 1.6, roughness: 0.6 }}
         instances={shades}
       />
+      <RepeatedProp geometry={shapes.cylinder(0.075, 0.075, 0.04, 12)} surface={{ roughness: 0.5 }} instances={caps} />
     </group>
   );
 }

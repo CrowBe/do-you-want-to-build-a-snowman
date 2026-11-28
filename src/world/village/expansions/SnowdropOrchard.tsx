@@ -30,13 +30,25 @@ const BLOSSOM = ["#f7dbe4", "#fbeaf0", "#f3cdd8"] as const;
  * The blossom is one instanced sphere rather than eleven meshes — same shape,
  * eleven sizes — which is what keeps an orchard of these affordable.
  */
+const CLUMPS = [
+  [0, 1.95, 0, 0.62], [-0.52, 1.72, 0.18, 0.42], [0.48, 1.78, -0.2, 0.46],
+  [-0.28, 2.24, -0.32, 0.36], [0.3, 2.3, 0.26, 0.34], [-0.62, 2.02, -0.18, 0.3],
+  [0.66, 2.08, 0.14, 0.28],
+] as const;
+
+/**
+ * Snow lying on top of each clump of blossom, so the crown keeps its lumps. One
+ * cap over the whole crown was wider than the crown at the height it sat, and
+ * read as a white disc floating over the tree.
+ */
+const CLUMP_SNOW: PropInstance[] = CLUMPS.map(([x, y, z, size]) => ({
+  position: [x, y + size * 0.82 * 0.6, z],
+  scale: [size * 0.8, size * 0.3, size * 0.8],
+}));
+
 function FrostAppleTree({ scale = 1, tint = 0 }: { scale?: number; tint?: number }) {
   const blossom = useMemo<PropInstance[]>(
-    () => ([
-      [0, 1.95, 0, 0.62], [-0.52, 1.72, 0.18, 0.42], [0.48, 1.78, -0.2, 0.46],
-      [-0.28, 2.24, -0.32, 0.36], [0.3, 2.3, 0.26, 0.34], [-0.62, 2.02, -0.18, 0.3],
-      [0.66, 2.08, 0.14, 0.28],
-    ] as const).map(([x, y, z, size], index) => ({
+    () => CLUMPS.map(([x, y, z, size], index) => ({
       position: [x, y, z],
       scale: [size, size * 0.82, size],
       color: BLOSSOM[(index + tint) % BLOSSOM.length],
@@ -87,13 +99,10 @@ function FrostAppleTree({ scale = 1, tint = 0 }: { scale?: number; tint?: number
         surface={{ color: "#d1443f", roughness: 0.6 }}
         instances={apples}
       />
-      {/* Snow lying along the top of the crown, as it does on everything here. */}
-      <mesh
-        position={[0, 2.4, 0]}
-        scale={[0.86, 0.2, 0.8]}
-        castShadow
+      <RepeatedProp
         geometry={shapes.sphere(1, 12, 8)}
-        material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
+        surface={{ color: "#eef4f9", roughness: 1 }}
+        instances={CLUMP_SNOW}
       />
     </group>
   );

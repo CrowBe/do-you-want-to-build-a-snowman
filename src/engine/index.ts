@@ -28,6 +28,7 @@
  */
 
 export { Stage, type StageProfile, type KeyLight } from "./Stage";
+export type { PostProfile } from "./PostStage";
 export { PhysicsWorld, BoxCollider, usePhysics } from "./PhysicsWorld";
 export {
   advanceCharacter,

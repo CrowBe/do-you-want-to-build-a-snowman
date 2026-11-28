@@ -175,8 +175,8 @@ function TrailGate({
             scale={[0.44, 1, 0.44]}
             castShadow
             receiveShadow
-            geometry={shapes.cylinder(0.58, 0.92, 2.04, 9)}
-            material={surfaces.standard({ color: "#eef4f9", roughness: 1, flatShading: true })}
+            geometry={shapes.cylinder(0.58, 0.92, 2.04, 16)}
+            material={surfaces.standard({ color: "#eef4f9", roughness: 1 })}
           />
           <mesh
             position={[0, 2.1, 0]}
@@ -408,7 +408,7 @@ function SegmentTrail({ segmentId, settled }: { segmentId: VillageSegmentId; set
     <group>
       <instancedMesh
         ref={plates}
-        args={[shapes.cylinder(1, 1, 1, 9), surfaces.standard({ roughness: 1 }), trail.samples.length]}
+        args={[shapes.cylinder(1, 1, 1, 20), surfaces.standard({ roughness: 1 }), trail.samples.length]}
         receiveShadow
       />
       <instancedMesh
