@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
-import { float, mix, pass, smoothstep, uv } from "three/tsl";
+import { float, mix, pass, renderOutput, smoothstep, uv } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 
 export interface PostProfile {
   /**
@@ -28,13 +29,20 @@ export function PostStage({ profile }: { profile: PostProfile }) {
   const camera = useThree((state) => state.camera);
 
   const pipeline = useMemo(() => {
-    const scenePass = pass(scene, camera, { samples: 4 });
+    // No multisampling. With every place open on an Iris Xe, a 4× MSAA scene
+    // pass measured 34.8 fps against about 40 without it; FXAA after tone
+    // mapping does the edges, and its cost was inside run-to-run noise.
+    const scenePass = pass(scene, camera, { samples: 0 });
     const color = scenePass.getTextureNode("output");
     const glow = bloom(color, profile.bloom.strength, profile.bloom.radius, profile.bloom.threshold);
     const lit = color.add(glow);
     const edge = smoothstep(float(0.35), float(0.95), uv().sub(0.5).length().mul(1.4));
-    const output = mix(lit, lit.mul(1 - profile.vignette), edge);
-    return new RenderPipeline(gl, output);
+    const graded = mix(lit, lit.mul(1 - profile.vignette), edge);
+    // Tone map and convert to sRGB here rather than at the end, because FXAA
+    // finds edges by luminance and wants the picture as it will be seen.
+    const pipeline = new RenderPipeline(gl, fxaa(renderOutput(graded)));
+    pipeline.outputColorTransform = false;
+    return pipeline;
   }, [gl, scene, camera, profile]);
 
   useEffect(() => {

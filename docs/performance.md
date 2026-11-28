@@ -89,9 +89,12 @@ noise-profiled ridgeline with the snow in their vertex colours, built once in
 that distance.
 
 **Bloom is in the pipeline, not in the scene.** `StageProfile.post` routes the
-frame through a `RenderPipeline`: an MSAA scene pass, bloom over anything
-brighter than the threshold in linear light, and a vignette, with tone mapping
-moved to the end. It is what makes windows and lamps glow without a light or a
+frame through a `RenderPipeline`: a scene pass, bloom over anything brighter
+than the threshold in linear light, a vignette, tone mapping, then FXAA. The
+scene pass is deliberately not multisampled: with every place open on an Iris
+Xe, 4× MSAA measured 34.8 fps against about 40 without, and FXAA's cost was
+inside run-to-run noise (real GPU via `PERF_GPU=1`, vsync-quantised, so read
+it as a direction rather than a size). It is what makes windows and lamps glow without a light or a
 sprite each. Still-capture scripts draw through it with
 `scene.userData.drawFrame()`, since stepping the loop would let the chase
 camera redraw first.
