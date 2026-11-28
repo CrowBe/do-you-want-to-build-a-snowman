@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import {
   Crate,
@@ -219,14 +218,13 @@ export function SnowdropOrchard({ segment }: { segment: VillageSegmentState }) {
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[3.6, 0.5, 3.6]} position={[10.6, -0.48, 17.6]} friction={0.8} />
+      <group>
         {trees.map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[0.3, 1.2, 0.3]} position={[x, 1.2, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[0.3, 1.2, 0.3]} position={[x, 1.2, z]} />
         ))}
-        <CuboidCollider args={[0.5, 0.7, 0.5]} position={[13.4, 0.7, 19.2]} />
-        <CuboidCollider args={[0.4, 0.4, 0.4]} position={[11.1, 0.4, 18.2]} />
-      </RigidBody>
+        <BoxCollider args={[0.5, 0.7, 0.5]} position={[13.4, 0.7, 19.2]} />
+        <BoxCollider args={[0.4, 0.4, 0.4]} position={[11.1, 0.4, 18.2]} />
+      </group>
 
       <SnowPlatform
         centre={[10.6, 17.6]}

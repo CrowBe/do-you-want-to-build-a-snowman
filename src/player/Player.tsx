@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CapsuleCollider, RigidBody, type RapierRigidBody } from "@react-three/rapier";
 import { MathUtils, Vector3 } from "three";
 import type { Group } from "three";
 import {
@@ -9,17 +8,16 @@ import {
   FETCH_TIMEOUT_SECONDS,
   MATERIAL_GATHER_DISTANCE,
   PLAYER_AIR_CONTROL,
-  PLAYER_GROUNDED_HEIGHT,
   PLAYER_JUMP_VELOCITY,
   PLAYER_MODEL_SCALE,
   PLAYER_MOVE_SPEED,
-  PLAYER_START_POSITION,
+  PLAYER_SHAPE,
   SNOW_LAYERS_REQUIRED,
   SNOWPERSON_BUILD_DISTANCE,
 } from "../game/constants";
 import type { InteractionTarget } from "../game/types";
 import { useGameStore } from "../game/state/gameStore";
-import { inputController, toCameraRelativeMove } from "../engine";
+import { advanceCharacter, inputController, toCameraRelativeMove, usePhysics } from "../engine";
 import { getMaterial } from "../snowpeople/materials/materialDefinitions";
 import { countDraftParts } from "../snowpeople/building/construction";
 import { playPickupSound } from "../audio/gameAudio";
@@ -73,7 +71,12 @@ const approach = (current: number, target: number, rate: number, delta: number) 
   current + (target - current) * (1 - Math.exp(-rate * delta));
 
 export function Player() {
-  const body = useRef<RapierRigidBody>(null);
+  const { colliders, profile } = usePhysics();
+  const root = useRef<Group>(null);
+  const carried = useRef(0);
+  // How far a step up has yet to be climbed visually: the body arrives on a
+  // deck in one physics step, and the model eases up after it.
+  const stepLag = useRef(0);
   const model = useRef<Group>(null);
   const joints = useRef<ChildJoints | null>(null);
   const stride = useRef(0);
@@ -85,11 +88,10 @@ export function Player() {
   const air = useRef(0);
 
   useFrame(({ clock }, delta) => {
-    const rigidBody = body.current;
-    if (!rigidBody) return;
     const gameState = useGameStore.getState();
-    const translation = rigidBody.translation();
-    const velocity = rigidBody.linvel();
+    const body = playerRuntime.body;
+    const translation = body.position;
+    const velocity = body.velocity;
     const isActive = gameState.mode === "exploring";
     const move = isActive ? inputController.getMove() : { x: 0, y: 0 };
     let worldMove = toCameraRelativeMove(move, playerRuntime.cameraYaw);
@@ -125,22 +127,24 @@ export function Player() {
       }
     }
 
-    const isGrounded = translation.y <= PLAYER_GROUNDED_HEIGHT && Math.abs(velocity.y) < 0.8;
+    const isGrounded = body.grounded;
     const control = isGrounded ? 1 : PLAYER_AIR_CONTROL;
-
-    rigidBody.setLinvel(
-      {
-        x: worldMove.x * PLAYER_MOVE_SPEED * control,
-        y: velocity.y,
-        z: worldMove.z * PLAYER_MOVE_SPEED * control,
-      },
-      true,
-    );
+    velocity.x = worldMove.x * PLAYER_MOVE_SPEED * control;
+    velocity.z = worldMove.z * PLAYER_MOVE_SPEED * control;
 
     if (isActive && inputController.consumeJump() && isGrounded) {
-      rigidBody.setLinvel({ x: velocity.x, y: PLAYER_JUMP_VELOCITY, z: velocity.z }, true);
+      velocity.y = PLAYER_JUMP_VELOCITY;
+      body.grounded = false;
     } else if (!isActive) {
       inputController.consumeJump();
+    }
+
+    const feetBefore = translation.y;
+    carried.current = advanceCharacter(body, colliders.boxes, PLAYER_SHAPE, profile, carried.current, delta);
+    if (body.grounded && translation.y - feetBefore > 0.08) stepLag.current += translation.y - feetBefore;
+    stepLag.current = approach(stepLag.current, 0, 14, delta);
+    if (root.current) {
+      root.current.position.set(translation.x, translation.y - stepLag.current, translation.z);
     }
 
     const moving = Math.hypot(worldMove.x, worldMove.z) > 0.1;
@@ -206,10 +210,8 @@ export function Player() {
       }
     }
 
-    // Where she is lives in `playerRuntime` and nowhere else. It used to be
-    // copied into the store five times a second as well, which nothing ever
-    // read: every component that needs her position reads the runtime.
-    playerRuntime.position.set(translation.x, translation.y, translation.z);
+    // Where she is lives in `playerRuntime` and nowhere else: every component
+    // that needs her position reads the runtime.
     playerRuntime.moving = moving;
     playerRuntime.autoSteering = autoSteering;
 
@@ -230,20 +232,10 @@ export function Player() {
   });
 
   return (
-    <RigidBody
-      ref={body}
-      position={[...PLAYER_START_POSITION]}
-      colliders={false}
-      enabledRotations={[false, false, false]}
-      linearDamping={4}
-      canSleep={false}
-      ccd
-      name="player"
-    >
-      <CapsuleCollider args={[0.32, 0.24]} position={[0, 0.58, 0]} friction={0.2} />
+    <group ref={root} name="player">
       <group scale={PLAYER_MODEL_SCALE}>
         <ChildModel ref={model} />
       </group>
-    </RigidBody>
+    </group>
   );
 }

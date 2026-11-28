@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import { PooledLight } from "../../../engine";
 import {
@@ -128,13 +127,12 @@ export function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[6, 0.5, 3.6]} position={[0, -0.48, 17.6]} friction={0.8} />
-        <CuboidCollider args={[1.55, 1.2, 1.25]} position={[-3.7, 1.2, 18.6]} />
+      <group>
+        <BoxCollider args={[1.55, 1.2, 1.25]} position={[-3.7, 1.2, 18.6]} />
         {pines.map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[0.28, 1.15, 0.28]} position={[x, 1.15, z]} />
         ))}
-      </RigidBody>
+      </group>
 
       <SnowPlatform
         centre={[0, 17.6]}

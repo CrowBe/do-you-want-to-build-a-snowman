@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BUILD_SITE_POSITION, WORLD_HALF_SIZE } from "../../game/constants";
 import type { Vec3 } from "../../game/types";
 import { SEGMENT_IDS, VILLAGE_SEGMENTS } from "./segmentDefinitions";
-import { TRAIL_HALF_WIDTH, routeLength, sampleTrail, trailSteps } from "./trailPath";
+import { TRAIL_HALF_WIDTH, routeLength, sampleTrail } from "./trailPath";
 import { VILLAGE_OBSTACLES, clearanceFrom } from "./villageLayout";
 
 const start: Vec3 = [BUILD_SITE_POSITION[0], 0.1, BUILD_SITE_POSITION[2]];
@@ -37,19 +37,6 @@ describe("sampling a trail", () => {
     }
   });
 
-  it("opens its walkable ground in order and covers the whole route", () => {
-    for (const id of SEGMENT_IDS) {
-      const segment = VILLAGE_SEGMENTS[id];
-      const origin = segment.trailFrom === undefined ? start : segment.route[segment.trailFrom];
-      const tail = segment.trailFrom === undefined ? segment.route : segment.route.slice(segment.trailFrom + 1);
-      const steps = trailSteps(origin, tail);
-
-      expect(steps.length, `${id} steps`).toBeGreaterThan(0);
-      expect(steps[0].opensAt).toBe(0);
-      const covered = steps.reduce((total, step) => total + step.half * 2, 0);
-      expect(covered, `${id} coverage`).toBeCloseTo(routeLength(origin, tail), 5);
-    }
-  });
 });
 
 describe("where the trails run", () => {

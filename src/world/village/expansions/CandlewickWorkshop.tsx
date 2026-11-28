@@ -1,9 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { Vec3, VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import {
   Brazier,
@@ -226,12 +225,11 @@ export function CandlewickWorkshop({ segment }: { segment: VillageSegmentState }
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[3.6, 0.5, 5.5]} position={[17.6, -0.48, -6.6]} friction={0.8} />
-        <CuboidCollider args={[1.35, 0.5, 0.5]} position={[16.0, 0.5, -4.4]} />
-        <CuboidCollider args={[0.9, 0.75, 0.3]} position={[20.2, 0.75, -6.6]} />
-        <CuboidCollider args={[0.5, 0.6, 0.5]} position={[19.4, 0.6, -10.4]} />
-      </RigidBody>
+      <group>
+        <BoxCollider args={[1.35, 0.5, 0.5]} position={[16.0, 0.5, -4.4]} />
+        <BoxCollider args={[0.9, 0.75, 0.3]} position={[20.2, 0.75, -6.6]} />
+        <BoxCollider args={[0.5, 0.6, 0.5]} position={[19.4, 0.6, -10.4]} />
+      </group>
 
       <SnowPlatform
         centre={[17.6, -6.6]}

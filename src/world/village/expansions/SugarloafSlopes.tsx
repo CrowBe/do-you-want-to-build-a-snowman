@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { DoubleSide } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import {
   Bunting,
@@ -215,12 +214,11 @@ export function SugarloafSlopes({ segment }: { segment: VillageSegmentState }) {
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[4.2, 0.5, 3.3]} position={[10, -0.48, 25.9]} friction={0.8} />
+      <group>
         {/* The start platform is a step up, not a wall. */}
-        <CuboidCollider args={[0.9, 0.3, 1]} position={[13.1, 0.3, 27.4]} friction={0.9} />
-        <CuboidCollider args={[0.75, 0.5, 0.2]} position={[7.4, 0.5, 23.4]} />
-      </RigidBody>
+        <BoxCollider args={[0.9, 0.3, 1]} position={[13.1, 0.3, 27.4]} />
+        <BoxCollider args={[0.75, 0.5, 0.2]} position={[7.4, 0.5, 23.4]} />
+      </group>
 
       <SnowPlatform
         centre={[10, 25.9]}

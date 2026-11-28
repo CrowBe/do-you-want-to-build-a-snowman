@@ -1,9 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { AdditiveBlending, DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import { PooledLight } from "../../../engine";
 import {
@@ -280,15 +279,14 @@ export function StarfallOverlook({ segment }: { segment: VillageSegmentState }) 
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[5.5, 0.5, 4.1]} position={[0, -0.48, 25.3]} friction={0.8} />
+      <group>
         {stones.map(([x, z]) => (
-          <CuboidCollider key={`${x}-${z}`} args={[0.42, 1.2, 0.42]} position={[x, 1.2, z]} />
+          <BoxCollider key={`${x}-${z}`} args={[0.42, 1.2, 0.42]} position={[x, 1.2, z]} />
         ))}
         {/* The viewing deck is a low step, not a wall. */}
-        <CuboidCollider args={[2.4, 0.16, 1.2]} position={[0, 0.2, 28.2]} friction={0.9} />
-        <CuboidCollider args={[2.6, 0.6, 0.16]} position={[0, 0.7, 29.3]} />
-      </RigidBody>
+        <BoxCollider args={[2.4, 0.16, 1.2]} position={[0, 0.2, 28.2]} />
+        <BoxCollider args={[2.6, 0.6, 0.16]} position={[0, 0.7, 29.3]} />
+      </group>
 
       <SnowPlatform
         centre={[0, 25.3]}

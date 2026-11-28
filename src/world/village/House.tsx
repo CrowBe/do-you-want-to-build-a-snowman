@@ -1,10 +1,9 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { AdditiveBlending, type Group } from "three";
 import type { Vec3 } from "../../game/types";
-import { PooledLight } from "../../engine";
+import { PooledLight, BoxCollider } from "../../engine";
 import { shapes, surfaces } from "../../engine";
 import { getGlowTexture, getSmokeTexture } from "../../rendering/proceduralTextures";
 
@@ -241,8 +240,8 @@ export function House({ position, rotation = 0, wallColor, roofColor, doorColor,
   const trimColor = variant % 2 ? "#f1dfbf" : "#ead1ad";
 
   return (
-    <RigidBody type="fixed" colliders={false} position={[...position]} rotation={[0, rotation, 0]}>
-      <CuboidCollider args={[1.75, 1.4, 1.55]} position={[0, 1.4, 0]} />
+    <group position={[...position]} rotation={[0, rotation, 0]}>
+      <BoxCollider args={[1.75, 1.4, 1.55]} position={[0, 1.4, 0]} />
       <group rotation={[0, (variant - 1.5) * 0.012, 0]}>
         <mesh
           position={[0, 1.31, 0]}
@@ -428,6 +427,6 @@ export function House({ position, rotation = 0, wallColor, roofColor, doorColor,
           </group>
         ) : null}
       </group>
-    </RigidBody>
+    </group>
   );
 }

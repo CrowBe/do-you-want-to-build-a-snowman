@@ -1,6 +1,5 @@
 import { Suspense, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Physics } from "@react-three/rapier";
 import { PCFSoftShadowMap } from "three";
 import { NeutralToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu";
 import { PointLightPool } from "./PointLightPool";
@@ -19,8 +18,7 @@ import type { Vec3 } from "./types";
  * So the split is the interface. A `StageProfile` is everything a game decides
  * about how its world is lit and rendered — declared as data, not as JSX. What
  * a game does not decide is in here: which renderer, how it is initialised,
- * tone mapping, shadow type, the fixed point-light pool, the physics world, and
- * the census probe a performance run drives.
+ * tone mapping, shadow type, the fixed point-light pool, and the census probe a performance run drives.
  *
  * The three rules the harness is opinionated about, all of them measured:
  *
@@ -71,30 +69,6 @@ export interface StageProfile {
   fills: readonly KeyLight[];
   /** How many real point lights exist, ever. */
   pointLightBudget: number;
-}
-
-export interface PhysicsProfile {
-  gravity: Vec3;
-  timeStep: number;
-}
-
-/**
- * The physics world. Separate from `Stage` because only some of a scene belongs
- * in it: colliders and characters do, ground decoration and atmosphere do not,
- * and a game says which by where it nests them.
- */
-export function PhysicsWorld({
-  profile,
-  children,
-}: {
-  profile: PhysicsProfile;
-  children: ReactNode;
-}) {
-  return (
-    <Physics gravity={[...profile.gravity]} timeStep={profile.timeStep}>
-      {children}
-    </Physics>
-  );
 }
 
 function Sun({ light }: { light: KeyLight }) {

@@ -6,7 +6,11 @@
 export const PLAYER_MOVE_SPEED = 3.84;
 export const PLAYER_AIR_CONTROL = 0.45;
 export const PLAYER_JUMP_VELOCITY = 5.3;
-export const PLAYER_GROUNDED_HEIGHT = 0.28;
+/**
+ * Her body, as the physics sees it: an upright cylinder on her soles. A deck or
+ * a jetty this low is stepped onto; anything taller is a wall, or a jump.
+ */
+export const PLAYER_SHAPE = { radius: 0.24, height: 1.12, stepHeight: 0.45 } as const;
 export const PLAYER_MODEL_SCALE = 0.76;
 
 /** Treasures gather themselves once the child is this close, with no button press. */

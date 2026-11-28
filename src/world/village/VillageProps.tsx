@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Vec3 } from "../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../engine";
 import type { PropInstance } from "../../engine";
 import { Firewood } from "./segmentKit";
 
@@ -55,8 +54,8 @@ export function Fence({
   }, [length, posts, spacing]);
 
   return (
-    <RigidBody type="fixed" colliders={false} position={[...position]} rotation={[0, rotation, 0]}>
-      <CuboidCollider args={[length / 2, 0.5, 0.1]} position={[0, 0.5, 0]} />
+    <group position={[...position]} rotation={[0, rotation, 0]}>
+      <BoxCollider args={[length / 2, 0.5, 0.1]} position={[0, 0.5, 0]} />
       <RepeatedProp
         geometry={shapes.box(0.12, 0.88, 0.12)}
         surface={{ roughness: 0.96 }}
@@ -90,7 +89,7 @@ export function Fence({
           />
         </group>
       ))}
-    </RigidBody>
+    </group>
   );
 }
 

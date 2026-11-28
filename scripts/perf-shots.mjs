@@ -14,7 +14,7 @@
 import { mkdir } from "node:fs/promises";
 import { openEverything, sleep, withPage } from "./perf-probe-harness.mjs";
 
-const outputDirectory = process.argv[2];
+const outputDirectory = process.argv.slice(2).find((argument) => !argument.startsWith("--"));
 if (!outputDirectory) {
   process.stderr.write("usage: node scripts/perf-shots.mjs <output-directory>\n");
   process.exit(1);
@@ -150,4 +150,4 @@ await withPage(async (page) => {
   await sleep(3000);
   await page.screenshot({ path: `${outputDirectory}/builder-preview.png` });
   process.stdout.write(`${outputDirectory}/builder-preview.png\n`);
-});
+}, { start: process.argv.includes("--start") });

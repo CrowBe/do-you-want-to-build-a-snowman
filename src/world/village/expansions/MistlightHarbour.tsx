@@ -1,9 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import type { Group } from "three";
 import type { VillageSegmentState } from "../../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
 import type { PropInstance } from "../../../engine";
 import { PooledLight } from "../../../engine";
 import {
@@ -320,14 +319,13 @@ export function MistlightHarbour({ segment }: { segment: VillageSegmentState }) 
 
   return (
     <group>
-      <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[6, 0.5, 3.6]} position={[0, -0.48, -17.6]} friction={0.8} />
-        <CuboidCollider args={[1.1, 1.2, 1]} position={[-4.3, 1.2, -15.9]} />
-        <CuboidCollider args={[0.6, 1.8, 0.6]} position={[4.9, 1.8, -19.4]} />
+      <group>
+        <BoxCollider args={[1.1, 1.2, 1]} position={[-4.3, 1.2, -15.9]} />
+        <BoxCollider args={[0.6, 1.8, 0.6]} position={[4.9, 1.8, -19.4]} />
         {/* The jetty deck is a real surface: low enough to step onto. */}
-        <CuboidCollider args={[1.9, 0.18, 0.7]} position={[3.1, 0.24, -18.7]} friction={0.9} />
-        <CuboidCollider args={[0.7, 0.6, 0.9]} position={[-2.7, 0.6, -19.4]} />
-      </RigidBody>
+        <BoxCollider args={[1.9, 0.18, 0.7]} position={[3.1, 0.24, -18.7]} />
+        <BoxCollider args={[0.7, 0.6, 0.9]} position={[-2.7, 0.6, -19.4]} />
+      </group>
 
       <SnowPlatform
         centre={[0, -17.6]}

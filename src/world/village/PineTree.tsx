@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { Euler } from "three";
 import type { Vec3 } from "../../game/types";
-import { RepeatedProp, shapes, surfaces } from "../../engine";
+import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../engine";
 import type { PropInstance } from "../../engine";
 
 const LAYERS = [
@@ -77,8 +76,8 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
   }, [phase]);
 
   return (
-    <RigidBody type="fixed" colliders={false} position={[...position]}>
-      <CuboidCollider args={[0.38 * scale, 1.3 * scale, 0.38 * scale]} position={[0, 1.3 * scale, 0]} />
+    <group position={[...position]}>
+      <BoxCollider args={[0.38 * scale, 1.3 * scale, 0.38 * scale]} position={[0, 1.3 * scale, 0]} />
       <group scale={scale} rotation={[phase * 0.018, phase * Math.PI * 0.45, (phase - 0.5) * 0.035]}>
         <mesh
           position={[0, 0.78, 0]}
@@ -125,6 +124,6 @@ export function PineTree({ position, scale = 1 }: { position: Vec3; scale?: numb
           material={surfaces.standard({ color: "#ebf1f7", roughness: 1 })}
         />
       </group>
-    </RigidBody>
+    </group>
   );
 }

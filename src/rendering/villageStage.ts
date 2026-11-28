@@ -53,8 +53,11 @@ export const WINTER_DUSK: StageProfile = {
 };
 
 export const VILLAGE_PHYSICS: PhysicsProfile = {
-  gravity: [0, -15, 0],
+  gravity: 15,
   timeStep: 1 / 60,
+  // Heavy damping is part of the jump's shape: it rounds the top of the arc
+  // and takes the float out of the fall.
+  damping: 4,
 };
 
 /**

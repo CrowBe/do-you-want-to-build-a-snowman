@@ -1,7 +1,6 @@
-import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { WORLD_FLOOR_HALF_SIZE } from "../../game/constants";
 import { useGameStore } from "../../game/state/gameStore";
-import { shapes, surfaces } from "../../engine";
+import { shapes, surfaces, BoxCollider } from "../../engine";
 import { BuildArea } from "./BuildArea";
 import { House } from "./House";
 import { PineTree } from "./PineTree";
@@ -167,16 +166,15 @@ function VillageBounds() {
   const walls = villageWallColliders(revealed.map((segment) => segment.id), opening);
 
   return (
-    <RigidBody type="fixed" colliders={false}>
-      <CuboidCollider
+    <group>
+      <BoxCollider
         args={[WORLD_FLOOR_HALF_SIZE, 0.5, WORLD_FLOOR_HALF_SIZE]}
         position={[0, -0.48, 0]}
-        friction={0.8}
       />
       {walls.map((wall) => (
-        <CuboidCollider key={wall.id} args={wall.args} position={wall.position} />
+        <BoxCollider key={wall.id} args={wall.args} position={wall.position} />
       ))}
-    </RigidBody>
+    </group>
   );
 }
 
