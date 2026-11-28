@@ -111,6 +111,11 @@ headroom). The treasures' cost is still real; it is bounded by
 
 ## Measuring by hand
 
+The intro card is in the first chunk (about 60 KB gzipped) and everything that
+needs three.js is in `GameShell`, fetched as soon as the page runs, so the card
+paints while the rest downloads.
+
+
 Two scripts alongside the census cover what a ceiling cannot assert:
 
 - `node scripts/perf-timings.mjs` prints frame times and counts for one
@@ -184,11 +189,11 @@ and costs nothing structural.
   is a visual change someone should look at. The remaining caster trim — the
   treasures, the mugs and coals in the Hollow, the small stones — is the largest
   piece left.
-- **There is no adaptive quality.** `dpr={[1, 1.85]}` is ambitious for a phone.
-  A rolling frame-time window stepping down dpr, then shadow map size (2048 →
-  1024), then snowfall count (220 flakes have their matrices composed on the CPU
-  and re-uploaded every frame) is the safety net that would keep a weak device
-  playable.
+- **Adaptive quality covers resolution only.** `AdaptiveResolution` in `Stage`
+  starts at the profile's `dpr` ceiling (capped at the screen's own ratio) and
+  steps down by 0.25 towards the floor while smoothed frames run past 1/48 s,
+  climbing back after six calm seconds. The next rungs, shadow map size
+  (2048 → 1024) and snowfall count, are not wired to it yet.
 - **Nothing here has been measured on real hardware.** The diagnosis is
   structural and will hold; the *sizes* of the wins should be confirmed on a
   mid-range phone before deciding how far down this list to go.

@@ -1,9 +1,10 @@
-import { Suspense, type ReactNode } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useMemo, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { PCFSoftShadowMap } from "three";
 import { NeutralToneMapping, SRGBColorSpace, WebGPURenderer } from "three/webgpu";
 import { PointLightPool } from "./PointLightPool";
 import { installCensusProbe } from "./census";
+import { createResolutionGovernor } from "./adaptiveResolution";
 import type { Vec3 } from "./types";
 
 /**
@@ -54,7 +55,10 @@ export interface StageProfile {
   background: string;
   fog: { color: string; near: number; far: number };
   camera: { position: Vec3; fov: number; near: number; far: number };
-  /** Device pixel ratio clamp: [floor, ceiling]. */
+  /**
+   * Device pixel ratio range: [floor, ceiling]. The stage starts at the ceiling
+   * and steps down towards the floor while frames run long.
+   */
   dpr: [number, number];
   /**
    * Exposure after tone mapping. Bright scenes need headroom or every surface
@@ -94,6 +98,23 @@ function Sun({ light }: { light: KeyLight }) {
       shadow-radius={shadow.radius}
     />
   );
+}
+
+/** Trades sharpness for smoothness on a device that cannot hold the frame rate. */
+function AdaptiveResolution({ range }: { range: readonly [number, number] }) {
+  const setDpr = useThree((state) => state.setDpr);
+  const deviceRatio = typeof window === "undefined" ? 1 : window.devicePixelRatio;
+  // The ceiling is the screen's own ratio where that is lower: there is no
+  // sharpness to buy above it.
+  const governor = useMemo(
+    () => createResolutionGovernor([range[0], Math.max(range[0], Math.min(range[1], deviceRatio))]),
+    [range, deviceRatio],
+  );
+  useFrame((_, delta) => {
+    const before = governor.dpr;
+    if (governor.sample(delta) !== before) setDpr(governor.dpr);
+  });
+  return null;
 }
 
 export function Stage({ profile, children }: { profile: StageProfile; children: ReactNode }) {
@@ -138,6 +159,7 @@ export function Stage({ profile, children }: { profile: StageProfile; children: 
           of lights. Nothing else may mount one: the count has to stay still or
           the whole scene's shaders recompile. */}
       <PointLightPool budget={profile.pointLightBudget} />
+      <AdaptiveResolution range={profile.dpr} />
 
       <Suspense fallback={null}>{children}</Suspense>
     </Canvas>

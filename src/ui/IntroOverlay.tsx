@@ -1,4 +1,4 @@
-export function IntroOverlay({ onStart }: { onStart: () => void }) {
+export function IntroOverlay({ ready, onStart }: { ready: boolean; onStart: () => void }) {
   return (
     <div className="intro-overlay">
       <div className="intro-card">
@@ -9,7 +9,9 @@ export function IntroOverlay({ onStart }: { onStart: () => void }) {
         <div className="intro-steps">
           <span><b>1</b> Explore</span><i>→</i><span><b>2</b> Collect</span><i>→</i><span><b>3</b> Create</span>
         </div>
-        <button className="primary-button intro-start" onClick={onStart}>Pull on your mittens <span>→</span></button>
+        <button className="primary-button intro-start" onClick={onStart} disabled={!ready}>
+          {ready ? <>Pull on your mittens <span>→</span></> : "Sweeping the paths…"}
+        </button>
         <small>Walk over a treasure to pick it up &nbsp;·&nbsp; Tap one to go and fetch it</small>
       </div>
     </div>

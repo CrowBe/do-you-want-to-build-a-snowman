@@ -1,28 +1,29 @@
-import { useState } from "react";
-import { GameCanvas } from "./rendering/GameCanvas";
-import { useKeyboardInput } from "./input/useKeyboardInput";
-import { useCameraInput } from "./input/useCameraInput";
-import { useGameStore } from "./game/state/gameStore";
-import { BuilderPanel } from "./ui/BuilderPanel";
-import { Hud } from "./ui/Hud";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { IntroOverlay } from "./ui/IntroOverlay";
-import { RevealOverlay } from "./ui/RevealOverlay";
-import { TouchControls } from "./ui/TouchControls";
+
+// Started as soon as this module runs, not when React first renders the shell,
+// so the download overlaps the intro card being read.
+const shellModule = import("./GameShell");
+const GameShell = lazy(() => shellModule);
 
 export function App() {
   const [showIntro, setShowIntro] = useState(true);
-  const mode = useGameStore((state) => state.mode);
-  useKeyboardInput();
-  useCameraInput();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void shellModule.then(() => live && setReady(true));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   return (
     <main className="game-shell">
-      <GameCanvas />
-      <Hud />
-      <TouchControls />
-      {mode === "building" ? <BuilderPanel /> : null}
-      {mode === "reveal" ? <RevealOverlay /> : null}
-      {showIntro ? <IntroOverlay onStart={() => setShowIntro(false)} /> : null}
+      <Suspense fallback={null}>
+        <GameShell />
+      </Suspense>
+      {showIntro ? <IntroOverlay ready={ready} onStart={() => setShowIntro(false)} /> : null}
     </main>
   );
 }
