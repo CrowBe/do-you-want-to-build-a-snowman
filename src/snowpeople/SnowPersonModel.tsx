@@ -190,12 +190,12 @@ export function SnowPersonModel({ loadout, snowLayers = 3 }: SnowPersonModelProp
         </group>
       ) : null}
       {headwear ? (
-        <group position={[0, shape.headY + 0.34 * signature.head, 0]}>
+        <group position={[0, shape.headY + (headwear.model === "woolHat" ? 0.25 : 0.34) * signature.head, 0]}>
           <MaterialShape model={headwear.model} color={headwear.color} accent={headwear.accent} context="headwear" />
         </group>
       ) : null}
       {accessory ? (
-        <group position={[0, shape.bodyY, shape.bodyRadius * 0.9]}>
+        <group position={accessory.model === "scarf" ? [0, shape.headY - shape.headRadius * 0.8, 0] : [0, shape.bodyY, shape.bodyRadius * 0.9]}>
           <MaterialShape model={accessory.model} color={accessory.color} accent={accessory.accent} context="accessory" />
         </group>
       ) : null}

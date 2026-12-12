@@ -29,7 +29,7 @@ export const FETCH_STALL_SECONDS = 0.9;
 export const FETCH_TIMEOUT_SECONDS = 17.5;
 
 export const SNOWPERSON_BUILD_DISTANCE = 2.8;
-export const SNOWPERSON_WALK_SPEED = 1.08;
+export const SNOWPERSON_WALK_SPEED = 2.16;
 export const SNOWPERSON_REVEAL_SECONDS = 2.4;
 export const SNOWPERSON_WORLD_SCALE = 0.72;
 export const SNOWPERSON_DRAFT_SCALE = 0.68;

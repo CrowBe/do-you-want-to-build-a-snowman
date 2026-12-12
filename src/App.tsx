@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { setAudio, playBuildSound } from "./audio/gameAudio";
+import { Suspense, lazy, useCallback, useState } from "react";
 import { IntroOverlay } from "./ui/IntroOverlay";
 
 // Started as soon as this module runs, not when React first renders the shell,
@@ -10,20 +11,23 @@ export function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    let live = true;
-    void shellModule.then(() => live && setReady(true));
-    return () => {
-      live = false;
-    };
-  }, []);
+  const onReady = useCallback(() => setReady(true), []);
 
   return (
     <main className="game-shell">
       <Suspense fallback={null}>
-        <GameShell />
+        <GameShell started={!showIntro} onReady={onReady} />
       </Suspense>
-      {showIntro ? <IntroOverlay ready={ready} onStart={() => setShowIntro(false)} /> : null}
+      {showIntro ? (
+        <IntroOverlay
+          ready={ready}
+          onStart={() => {
+            setAudio(true);
+            playBuildSound();
+            setShowIntro(false);
+          }}
+        />
+      ) : null}
     </main>
   );
 }

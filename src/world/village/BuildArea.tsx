@@ -1,3 +1,4 @@
+import { goBuild } from "../../player/adventure";
 import { useMemo } from "react";
 import { BUILD_SITE_POSITION } from "../../game/constants";
 import { RepeatedProp, shapes, surfaces } from "../../engine";
@@ -53,6 +54,7 @@ export function BuildArea() {
 
   return (
     <group position={[...BUILD_SITE_POSITION]}>
+      <mesh geometry={shapes.circle(2.15, 32)} material={surfaces.basic({transparent:true,opacity:0,depthWrite:false})} position={[0,0.15,0]} rotation={[-Math.PI/2,0,0]} onClick={e => { if (e.delta <= 14) { e.stopPropagation(); goBuild(); } }} />
       {/* Shallow mound of trodden snow inside the ring. */}
       <mesh
         position={[0, -0.36, 0]}

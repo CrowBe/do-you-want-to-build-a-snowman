@@ -20,8 +20,8 @@ export const WINTER_DUSK: StageProfile = {
   exposure: 1.14,
   // Cool sky above, snow-bounce below: the split is what tints shadows blue
   // instead of grey, which is the defining note of the reference frames.
-  hemisphere: { sky: "#b3d4f2", ground: "#8aa4bd", intensity: 0.44 },
-  ambient: { color: "#fff1da", intensity: 0.05 },
+  hemisphere: { sky: "#b3d4f2", ground: "#8aa4bd", intensity: 0.73 },
+  ambient: { color: "#fff1da", intensity: 0.21 },
   // Low warm key sun for long raking shadows.
   key: {
     position: [-15, 11, -8],
@@ -39,7 +39,7 @@ export const WINTER_DUSK: StageProfile = {
   },
   fills: [
     // Cool sky fill from the opposite side keeps unlit faces readable.
-    { position: [12, 8, 10], intensity: 0.24, color: "#9ecdf5" },
+    { position: [12, 8, 10], intensity: 0.34, color: "#9ecdf5" },
     // Faint upward bounce standing in for light kicking off the snow.
     { position: [2, -6, 4], intensity: 0.12, color: "#dceefc" },
   ],
@@ -70,9 +70,9 @@ export const VILLAGE_PHYSICS: PhysicsProfile = {
  * reads as a look rather than a spin.
  */
 export const VILLAGE_CAMERA: CameraProfile = {
-  distance: 12.2,
-  height: 8.6,
-  initialYaw: Math.PI - 0.55,
+  distance: 7.4,
+  height: 5.6,
+  initialYaw: Math.PI - 0.72,
   minDistance: 6.4,
   maxDistance: 15.5,
   minHeight: 5.6,
@@ -91,10 +91,7 @@ export const VILLAGE_CAMERA: CameraProfile = {
    */
   portraitDistanceBoost: 0.06,
   portraitHeightBoost: 0.6,
-  portraitLookLift: 0.9,
+  portraitLookLift: 0.35,
   autoAlignDelay: 1.1,
   autoAlignRate: 1.7,
 };
-
-/** Pinch distance is in pixels, the same units the wheel delta arrives in. */
-export const CAMERA_PINCH_SENSITIVITY = 1.71;

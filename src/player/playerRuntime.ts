@@ -19,6 +19,9 @@ export const playerRuntime = defineFrameRuntime("player", {
   /** Her physical body. Its position *is* `position`, so there is one copy of where she is. */
   body: { position, velocity: { x: 0, y: 0, z: 0 }, grounded: false } as CharacterBody,
   heading: 0,
+  skatingTime: 0,
+  twirl: 0,
+  leader: new Vector3(),
   cameraYaw: VILLAGE_CAMERA.initialYaw,
   /** True while the child is walking, so the camera knows when to fall in behind. */
   moving: false,
@@ -29,6 +32,8 @@ export const playerRuntime = defineFrameRuntime("player", {
     this.body.velocity = { x: 0, y: 0, z: 0 };
     this.body.grounded = false;
     this.heading = 0;
+    this.skatingTime = this.twirl = 0;
+    this.leader.set(0, 0, 0);
     this.cameraYaw = VILLAGE_CAMERA.initialYaw;
     this.moving = false;
     this.autoSteering = false;

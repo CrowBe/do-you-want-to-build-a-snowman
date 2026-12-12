@@ -22,20 +22,20 @@ The domain vocabulary — treasure, place, snow friend, loadout, frame runtime, 
 
 ## Gameplay configuration
 
-The tuning surface is [`src/game/constants.ts`](src/game/constants.ts). Movement, jumping, interaction radii, snow-person movement, world size, the spawn economy's rates and caps, and landmark positions live there. Small implementation details (such as the joystick radius or house dimensions) stay next to the code that owns them.
+The tuning surface is [`src/game/constants.ts`](src/game/constants.ts). Movement, jumping, interaction radii, snow-person movement, world size, the spawn economy's rates and caps, and landmark positions live there. Small implementation details (such as house dimensions) stay next to the code that owns them.
 
 Two things deliberately do *not* live there. How the village is lit, framed and simulated is [`src/rendering/villageStage.ts`](src/rendering/villageStage.ts) — one `StageProfile`, one `CameraProfile` and one `PhysicsProfile` the harness reads whole, rather than fifty lines of JSX and a dozen loose constants. And a treasure's odds and opening count are fields on its own definition (see *The item economy*), not a separate table keyed by hand-typed ids.
 
 ## State and rules
 
-[`src/game/state/gameStore.ts`](src/game/state/gameStore.ts) is the single explicit game-state model. It owns the serializable parts of a run: world material instances, inventory, the in-progress snow-person draft, completed snow people, revealed village segments, current mode, and UI interaction target. The child's position is deliberately *not* here — it changes every frame and belongs to `playerRuntime` below, which is where a later persistence adapter would read it from. Draft progress survives closing the workshop during a run. The shape is suitable for a later persistence adapter, but browser storage is not included in the PoC.
+[`src/game/state/gameStore.ts`](src/game/state/gameStore.ts) is the single explicit game-state model. It owns the serializable parts of a run: world material instances, inventory, the in-progress snow-person draft, completed snow people, revealed village segments, current mode, and UI interaction target. [`saves.ts`](src/game/state/saves.ts) stores the treasures, draft, friends, open places and skating milestone in browser local storage. The child starts each visit in the square. A settled friend returns to its destination and a friend still opening a place restarts the walk. Frame state stays in the runtimes below.
 
 Five **frame runtimes** sit outside the store, in plain modules that no React component subscribes to:
 
 | Runtime | What it holds | Whose clock ticks it |
 | --- | --- | --- |
 | [`playerRuntime.ts`](src/player/playerRuntime.ts) | The child's live position and heading, and whether she is walking or being steered | `Player` |
-| [`gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) | Treasures mid-flight into the inventory, and the tapped treasure being walked to | `Player` |
+| [`gatherRuntime.ts`](src/world/materials/gatherRuntime.ts) | Treasures mid-flight into the inventory, and the current walk with its waypoints | `Player` |
 | [`spawnRuntime.ts`](src/world/materials/spawnRuntime.ts) | How overdue the next treasure is | `MaterialSpawner` |
 | [`trailRuntime.ts`](src/world/village/trailRuntime.ts) | How far along its route each walking friend has got | `SnowPersonActor` writes it, `SegmentTrail` only reads |
 | [`risingRuntime.ts`](src/world/village/risingRuntime.ts) | The pieces of a new place still pushing themselves up out of the snow | `RisingPieces` |
@@ -116,7 +116,7 @@ The same combination also derives a **signature** — how the three snowballs we
 
 ## Construction
 
-The construction rules are in `src/snowpeople/building/construction.ts`; the touch-friendly selection UI is `src/ui/BuilderPanel.tsx`; and the assembled 3D character is `src/snowpeople/SnowPersonModel.tsx`. A draft first gains three snow layers one tap at a time, then accepts any compatible collected part independently. `DraftSnowPerson.tsx` reflects every change in the 3D world. The builder only produces a complete `SnowPersonLoadout` after all five part slots are filled; appearance, behaviour, and destination are derived from those IDs rather than stored as bespoke scene objects.
+The construction rules are in `src/snowpeople/building/construction.ts`; the touch-friendly selection UI is `src/ui/BuilderPanel.tsx`; and the assembled 3D character is `src/snowpeople/SnowPersonModel.tsx`. A draft first gains three snow layers one tap at a time, then accepts any compatible collected part independently. `DraftSnowPerson.tsx` reflects every change in the 3D world. The heart wakes the friend with any combination of parts, including none. The opening basket contains a wool hat, scarf and two branches. The first friend opens Whispering Glade for the skating activity. Later destinations depend on the chosen parts.
 
 ## Collectibles in the world
 
@@ -152,8 +152,8 @@ Nothing in `Village.tsx` needs touching: walls, gates and trails are all derived
 
 Three decisions exist because a phone has one thumb and no hover:
 
-- **Nothing precise is ever required twice.** Treasures gather on proximity, so collecting is one imprecise action (walk near) instead of two precise ones (line up, then find a button). Tapping a treasure hands the walk to `Player`, which steers until it arrives, the player takes over, or the route stops making progress — there is no path-finding, so a blocked walk is abandoned rather than ground into a wall.
-- **The stick comes to the thumb.** `TouchControls.tsx` plants a floating joystick wherever a touch lands in the lower-left; `src/engine/input/joystick.ts` holds the deadzone and response curve as pure functions, so the feel is unit-tested rather than eyeballed.
+- **One tap starts a walk.** [`walkPath.ts`](src/player/walkPath.ts) checks the registered colliders, searches for a route around obstructions and removes unnecessary waypoints. A new tap or keyboard movement interrupts the walk. Nearby treasures gather automatically.
+- **Pictures guide the first adventure.** [`Hud.tsx`](src/ui/Hud.tsx) offers the next activity. [`AdventureCamera.tsx`](src/rendering/AdventureCamera.tsx) frames the greeting and the skating pond. The skaters use opposite positions on a shared ellipse timed by `Player`.
 - **The camera steers itself when it has to.** `src/engine/cameraFraming.ts` keeps the framing maths pure: the shortest-arc turn used to swing the camera behind a thumb-steered child, and the screen-shape corrections that keep her a usable size on a phone. `ChaseCamera.tsx` is the thin frame-loop adapter over it, and it is the harness's rather than the village's — it takes a `CameraProfile` and anything with a live position, heading and steering flags. Auto-align only engages for touch or self-steering, since keyboard players have a second hand and expect the camera to stay put.
 
 **No component may mount a light.** Three.js keys shader programs on the number of lights in the scene, so mounting one recompiles every material there is — with nothing shared, opening a place meant thousands of shaders inside one frame and seconds of frozen picture. Lamps, ovens, braziers and gates *claim* from the fixed pool in [`src/engine/lightPool.ts`](src/engine/lightPool.ts) instead, and [`PointLightPool`](src/engine/PointLightPool.tsx) lights the claims nearest the camera, fading rather than blinking as the child walks away. The budget is `pointLightBudget` on the stage profile, and `npm run perf:census` fails if the light count ever moves again. If a place turns out to want more light, the fix is the budget — never a light outside the pool.

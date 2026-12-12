@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
+import { shapes, surfaces } from "../engine";
 import type { SnowPersonLoadout } from "../game/types";
 import { SnowPersonModel } from "../snowpeople/SnowPersonModel";
 
@@ -11,20 +12,30 @@ interface SnowPersonPreviewProps {
 
 function PreviewCamera() {
   const camera = useThree((state) => state.camera);
+  const size = useThree((state) => state.size);
 
   useLayoutEffect(() => {
+    const zoom = Math.max(1, (0.77 * size.height) / size.width);
+    camera.position.set(1.9 * zoom, 0.94 + 1.11 * zoom, 4.75 * zoom);
     camera.lookAt(0, 0.94, 0);
-  }, [camera]);
+  }, [camera, size]);
 
   return null;
 }
 
 function PreviewModel({ loadout, snowLayers }: SnowPersonPreviewProps) {
   const group = useRef<Group>(null);
+  const bounce = useRef(0);
+  useLayoutEffect(() => {
+    bounce.current = 1;
+  }, [loadout, snowLayers]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!group.current) return;
-    group.current.rotation.y = -0.34 + Math.sin(clock.elapsedTime * 0.55) * 0.11;
+    bounce.current = Math.max(0, bounce.current - delta * 2.6);
+    const wave = Math.sin(bounce.current * Math.PI * 2) * bounce.current;
+    group.current.scale.set(0.78 + wave * 0.08, 0.78 - wave * 0.12, 0.78);
+    group.current.rotation.y = 0.03 + Math.sin(clock.elapsedTime * 0.55) * 0.11;
     group.current.position.y = -0.01 + Math.sin(clock.elapsedTime * 1.5) * 0.012;
   });
 
@@ -39,7 +50,7 @@ export function SnowPersonPreview({ loadout, snowLayers }: SnowPersonPreviewProp
   return (
     <div className="snow-model-preview" aria-hidden="true">
       <Canvas
-        camera={{ position: [3.8, 2.72, 5.8], fov: 30, near: 0.1, far: 30 }}
+        camera={{ position: [1.9, 2.05, 4.75], fov: 29, near: 0.1, far: 30 }}
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: true }}
         shadows
@@ -59,14 +70,19 @@ export function SnowPersonPreview({ loadout, snowLayers }: SnowPersonPreviewProp
         />
         <directionalLight position={[4, 2, -3]} color="#9edbff" intensity={0.8} />
         <PreviewModel loadout={loadout} snowLayers={snowLayers} />
-        <mesh position={[0, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[1.25, 40]} />
-          <meshStandardMaterial color="#f7fcff" roughness={0.96} transparent opacity={0.86} />
-        </mesh>
-        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.94, 0.98, 40]} />
-          <meshBasicMaterial color="#7cbcd3" transparent opacity={0.5} />
-        </mesh>
+        <mesh
+          position={[0, -0.02, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          receiveShadow
+          geometry={shapes.circle(1.04, 40)}
+          material={surfaces.standard({ color: "#f7fcff", roughness: 0.96, transparent: true, opacity: 0.86 })}
+        />
+        <mesh
+          position={[0, 0.005, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          geometry={shapes.ring(0.94, 0.98, 40)}
+          material={surfaces.basic({ color: "#7cbcd3", transparent: true, opacity: 0.5 })}
+        />
       </Canvas>
     </div>
   );

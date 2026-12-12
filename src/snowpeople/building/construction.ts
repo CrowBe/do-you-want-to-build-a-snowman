@@ -36,28 +36,22 @@ export const countDraftParts = (loadout: Partial<SnowPersonLoadout>) =>
   CONSTRUCTION_SLOTS.filter((slot) => Boolean(loadout[slot])).length;
 
 export const canUseLoadout = (loadout: Partial<SnowPersonLoadout>, inventory: Inventory) => {
-  if (
-    CONSTRUCTION_SLOTS.some((slot) => {
-      const materialId = loadout[slot];
-      return !materialId || !compatibleSlot(getMaterial(materialId), slot);
-    })
-  ) return false;
   const needed: Inventory = {};
-  for (const slot of CONSTRUCTION_SLOTS) {
-    const materialId = loadout[slot]!;
-    needed[materialId] = (needed[materialId] ?? 0) + 1;
+  for (const [slot, id] of Object.entries(loadout)) {
+    if (!compatibleSlot(getMaterial(id), slot)) return false;
+    needed[id] = (needed[id] ?? 0) + 1;
   }
   return Object.entries(needed).every(([id, count]) => (inventory[id] ?? 0) >= count);
 };
 
 export const derivePersonality = (
-  loadout: SnowPersonLoadout,
+  loadout: Partial<SnowPersonLoadout>,
   snowPersonIndex: number,
   revealedSegments: readonly VillageSegmentId[],
   /** Places friends already walking are on their way to open. */
   claimedSegments: readonly VillageSegmentId[] = [],
 ): SnowPersonPersonality => {
-  const traits = CONSTRUCTION_SLOTS.flatMap((slot) => getMaterial(loadout[slot]).traits);
+  const traits = Object.values(loadout).flatMap((id) => getMaterial(id).traits);
   const traitCount = (trait: (typeof traits)[number]) => traits.filter((item) => item === trait).length;
   const enthusiasm = 0.8 + traitCount("jolly") * 0.18 + traitCount("bright") * 0.08;
   // Who they are comes from the combination of parts rather than from a handful

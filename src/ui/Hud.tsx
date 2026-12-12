@@ -1,102 +1,118 @@
-import { useEffect } from "react";
-import { SNOW_LAYERS_REQUIRED } from "../game/constants";
+import { useEffect, useState } from "react";
+import { Vector3 } from "three";
+import { giggle, say, setAudio, skateSong } from "../audio/gameAudio";
 import { useGameStore } from "../game/state/gameStore";
-import { countDraftParts } from "../snowpeople/building/construction";
-import { MATERIAL_DEFINITIONS } from "../snowpeople/materials/materialDefinitions";
-import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
+import { followFriend, goBuild, goSkate, spin } from "../player/adventure";
+import { gatherRuntime } from "../world/materials/gatherRuntime";
+import { Picture } from "./Picture";
 
 export function Hud() {
-  const inventory = useGameStore((state) => state.inventory);
-  const draft = useGameStore((state) => state.snowDraft);
-  const snowPeople = useGameStore((state) => state.snowPeople);
-  const revealedSegments = useGameStore((state) => state.revealedSegments);
-  const target = useGameStore((state) => state.interactionTarget);
-  const toast = useGameStore((state) => state.toast);
-  const clearToast = useGameStore((state) => state.clearToast);
+  const { mode, snowPeople, inventory, snowDraft, worldMaterials, revealedSegments, skated } = useGameStore();
+  const [treasure, setTreasure] = useState<string>();
+  useEffect(() => {
+    let timer: number;
+    const stop = useGameStore.subscribe((state, prev) => {
+      if (state.inventory === prev.inventory) return;
+      const found = Object.keys(state.inventory).find((id) => state.inventory[id] > (prev.inventory[id] ?? 0));
+      if (!found) return;
+      setTreasure(found);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setTreasure(undefined), 2000);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, []);
+  const [sound, setSound] = useState(true);
+  const latest = snowPeople.at(-1)?.personality.segmentId;
+  const onTrail = latest && !revealedSegments.some((s) => s.id === latest);
+  const skating = mode === "skating";
+  const pond = revealedSegments.some((s) => s.id === "woodland-glade");
+  const carrot =
+    !snowPeople.length &&
+    !inventory.carrot &&
+    !snowDraft.snowLayers &&
+    worldMaterials.find((m) => m.definitionId === "carrot");
+  const offerSkate = pond && !skated;
+  const hint = skating
+    ? "Spin!"
+    : onTrail
+      ? "Follow me!"
+      : carrot
+        ? "Find the carrot!"
+        : offerSkate
+          ? "Let’s skate!"
+          : "Let’s build!";
+  const icon = skating ? "spin" : onTrail ? "follow" : carrot ? "carrot" : offerSkate ? "skate" : "snow";
 
   useEffect(() => {
-    if (!toast) return;
-    const timer = window.setTimeout(clearToast, 4800);
-    return () => window.clearTimeout(timer);
-  }, [clearToast, toast]);
+    if (!sound || (mode !== "exploring" && !skating)) return;
+    const timer = setTimeout(() => say(skating ? "Tap to spin!" : hint), 650);
+    return () => clearTimeout(timer);
+  }, [hint, sound, mode, skating]);
 
-  const items = MATERIAL_DEFINITIONS.filter((material) => (inventory[material.id] ?? 0) > 0);
-  const collectedCount = Object.values(inventory).reduce((total, count) => total + count, 0);
-  const draftParts = countDraftParts(draft.loadout);
-  const latestSnowPerson = snowPeople.at(-1);
-  const heading = latestSnowPerson?.personality.segmentId ?? null;
-  const latestSegment = heading ? VILLAGE_SEGMENTS[heading] : null;
-  const latestSegmentRevealed = heading
-    ? revealedSegments.some((segment) => segment.id === heading)
-    : false;
-  const walkingSomewhereNew = Boolean(latestSegment) && !latestSegmentRevealed;
-  const hasDraftProgress = draft.snowLayers > 0 || draftParts > 0;
+  useEffect(() => {
+    if (skating) skateSong();
+  }, [skating]);
 
-  let goalTitle = "Shape your first snow friend";
-  let goalCopy = "Walk over a treasure to pick it up, then visit the snow circle.";
-  let progress = ((draft.snowLayers + draftParts) / (SNOW_LAYERS_REQUIRED + 5)) * 100;
-
-  if (latestSnowPerson && walkingSomewhereNew) {
-    goalTitle = `Follow ${latestSnowPerson.name} down the new path`;
-    goalCopy = `They are opening the way to ${latestSegment?.name}. Stay behind them — the path is only there once they have walked it.`;
-    progress = 82;
-  } else if (hasDraftProgress && draft.snowLayers < SNOW_LAYERS_REQUIRED) {
-    goalTitle = "Keep shaping the snow";
-    goalCopy = `${draft.snowLayers} of ${SNOW_LAYERS_REQUIRED} snowy layers are ready. Your progress is saved.`;
-  } else if (hasDraftProgress) {
-    goalTitle = draftParts === 5 ? "Bring your friend to life" : "Dress your snow friend";
-    goalCopy = draftParts === 5
-      ? "Every part is in place — complete your snow friend!"
-      : "Add each treasure whenever you find it, then come back for the rest.";
-  } else if (latestSegmentRevealed && latestSegment) {
-    goalTitle = `Explore ${latestSegment.name}`;
-    goalCopy = "A new piece of the village has risen from the snow, with fresh treasures to find.";
-    progress = 100;
-  } else if (latestSnowPerson && !heading) {
-    // Everywhere reachable is already open, so the next friend has no journey.
-    goalTitle = "Build another friend for the village";
-    goalCopy = `${latestSnowPerson.name} has settled by the square. Bring back treasures from the new places to open the last of the map.`;
-    progress = 100;
+  function act() {
+    if (skating) {
+      spin();
+      giggle();
+    } else if (onTrail) followFriend();
+    else if (carrot) gatherRuntime.requestFetch(carrot.instanceId, new Vector3(...carrot.position));
+    else if (icon === "skate") goSkate();
+    else goBuild();
   }
 
   return (
-    <div className="hud" aria-live="polite">
-      <header className="brand-pill">
-        <span className="brand-mark">✦</span>
-        <span><strong>Snowfolk</strong><small>village</small></span>
-      </header>
-
-      <section className="goal-card">
-        <div className="goal-topline"><span>Today’s adventure</span><b>{snowPeople.length} friend{snowPeople.length === 1 ? "" : "s"}</b></div>
-        <h1>{goalTitle}</h1>
-        <p>{goalCopy}</p>
-        <div className="goal-progress">
-          <span style={{ width: `${Math.min(100, progress)}%` }} />
-        </div>
-      </section>
-
-      <aside className="inventory-tray" aria-label="Collected materials">
-        <div className="inventory-heading"><span>My treasures</span><b>{collectedCount}</b></div>
-        <div className="inventory-items">
-          {items.length ? items.map((material) => (
-            <div className="inventory-item" key={material.id} title={material.name} style={{ "--item-color": material.color } as React.CSSProperties}>
-              <span>{material.icon}</span><b>{inventory[material.id]}</b>
-            </div>
-          )) : <p>They’ll sparkle when you’re close.</p>}
-        </div>
-      </aside>
-
-      {target ? (
-        <div className="interaction-prompt">
-          <span>✦</span>
-          <div><strong>{target.label}</strong><small>Press E or tap the action button</small></div>
-          <kbd>E</kbd>
-        </div>
+    <>
+      <button
+        className="round sound"
+        aria-label={sound ? "Mute" : "Sound on"}
+        onClick={() => {
+          setAudio(!sound);
+          setSound(!sound);
+          if (!sound) giggle();
+        }}
+      >
+        <Picture name={sound ? "sound" : "mute"} />
+      </button>
+      {mode === "exploring" || skating ? (
+        <>
+          {treasure && !skating && (
+            <button className="round found" aria-label="Take treasure to the snow circle" onClick={goBuild}>
+              <Picture name={treasure} />
+            </button>
+          )}
+          {skating ? (
+            <button
+              className="round close"
+              aria-label="Leave the pond"
+              onClick={() => useGameStore.setState({ mode: "exploring" })}
+            >
+              <Picture name="close" />
+            </button>
+          ) : null}
+          <div className="dock">
+            <button key={icon} className={skating ? "berry action" : "action"} onClick={act}>
+              <Picture name={icon} />
+              {hint}
+            </button>
+            {!skating && icon !== "snow" && (
+              <button className="round" aria-label="Build a snow friend" onClick={goBuild}>
+                <Picture name="snow" />
+              </button>
+            )}
+            {!skating && pond && icon !== "skate" && (
+              <button className="round" aria-label="Skate" onClick={goSkate}>
+                <Picture name="skate" />
+              </button>
+            )}
+          </div>
+        </>
       ) : null}
-
-      {!target ? <div className="camera-hint"><span>✦</span> Tap a treasure to fetch it</div> : null}
-      <div className="desktop-controls"><span><kbd>WASD</kbd> move</span><span><kbd>DRAG</kbd> view</span><span><kbd>SCROLL</kbd> zoom</span><span><kbd>SPACE</kbd> jump</span><span><kbd>CLICK</kbd> treasure</span><span><kbd>E</kbd> build</span></div>
-      {toast ? <div className="toast"><span>✦</span>{toast}</div> : null}
-    </div>
+    </>
   );
 }
