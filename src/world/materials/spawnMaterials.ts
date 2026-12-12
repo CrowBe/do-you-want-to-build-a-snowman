@@ -13,7 +13,7 @@ import type {
   WorldMaterial,
 } from "../../game/types";
 import { MATERIAL_DEFINITIONS } from "../../snowpeople/materials/materialDefinitions";
-import { REST_SPOTS, restSpotHeight, type RestSpot } from "./restSpots";
+import { FIRST_CARROT, REST_SPOTS, restSpotHeight, type RestSpot } from "./restSpots";
 
 export const createRandom = (seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0) => {
   let state = seed >>> 0;
@@ -36,7 +36,7 @@ const createSpotBags = (random: () => number) => {
   const bags = new Map<SpawnZoneId, RestSpot[]>();
 
   const refill = (zone: SpawnZoneId) => {
-    const shuffled = [...REST_SPOTS[zone]];
+    const shuffled = REST_SPOTS[zone].filter((spot) => spot !== FIRST_CARROT);
     for (let index = shuffled.length - 1; index > 0; index -= 1) {
       const swap = Math.floor(random() * (index + 1));
       [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
@@ -75,7 +75,8 @@ export const createMaterialSpawns = (): WorldMaterial[] => {
   for (const definition of MATERIAL_DEFINITIONS) {
     const count = definition.startingCount ?? 0;
     for (let index = 0; index < count; index += 1) {
-      spawns.push(restingAt(definition, takeSpot(definition.spawnZone), random));
+      const spot = definition.id === "carrot" && index === 0 ? FIRST_CARROT : takeSpot(definition.spawnZone);
+      spawns.push(restingAt(definition, spot, random));
     }
   }
 

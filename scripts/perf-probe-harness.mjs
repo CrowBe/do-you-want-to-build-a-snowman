@@ -22,7 +22,7 @@ export const SEGMENTS = [
 
 const URL = process.env.PERF_URL ?? "http://localhost:5173/";
 
-export async function withPage(run, { viewport = { width: 960, height: 600 }, start = false } = {}) {
+export async function withPage(run, { viewport = { width: 960, height: 600 }, start = false, touch = false } = {}) {
   const { chromium } = await import("playwright");
 
   let server;
@@ -42,7 +42,7 @@ export async function withPage(run, { viewport = { width: 960, height: 600 }, st
   });
 
   try {
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
     page.on("pageerror", (error) => console.error(`page threw: ${String(error).slice(0, 300)}`));
     page.on("console", (message) => {
       if (message.type() === "error") console.error(`console: ${message.text().slice(0, 300)}`);

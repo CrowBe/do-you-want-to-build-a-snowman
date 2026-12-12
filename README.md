@@ -2,19 +2,21 @@
 
 A small mobile-first winter exploration game built with TypeScript, Vite, React Three Fiber, Three.js WebGPU and Zustand.
 
-Collect treasures, shape a snow friend one layer at a time, and add parts whenever you find them. Every combination of parts is a different friend — their name, their title and the way they were rolled all come from what you built them out of — and each finished one walks off to open one of eight authored places, chosen by the traits their parts carry.
+Meet Pip, tap the carrot and visit the snow circle. Three pats make a snow friend. Tap treasures to dress them, then tap the heart whenever you're ready. The first friend leads you to the skating pond in Whispering Glade. Tap the skate to join them, tap the ice to spin together and use the snow friend button to return to the circle.
 
-The village keeps producing treasures while you play, so running out of arms is a wait rather than a dead end. Decorations are the rare ones, and mostly they are somewhere you have not been yet.
+The next friends open paths to the other seven places based on their treasures. The village keeps producing treasures while you play. The browser saves your village, friends, treasures and unfinished creation on this device when local storage is available. Returning starts you in the village square.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Treasures gather themselves: walk within arm's reach and the thing lifts out of the snow into your hands. Anything you can see, you can also **tap or click** — the child walks over and picks it up. The action button is only ever for the build circle.
+Tap the snow to walk, a treasure to fetch it, Pip or a friend to play, or a picture button for the next activity. Walking close to a treasure also picks it up. The speaker button toggles sound, including short spoken prompts where a local English voice is available.
 
-Desktop controls: **WASD / arrow keys** to move, **drag** to orbit the camera, **scroll** to zoom, **Space** to jump, **click** a treasure to fetch it, and **E / Enter** to build. On touch, the left of the screen is a joystick that appears under your thumb wherever you put it, **swipe** the village to look around, **pinch** to zoom, and the camera falls in behind you while you walk so one thumb is enough.
+Desktop controls include **WASD / arrow keys** to move, **drag** to orbit the camera, **scroll** to zoom, **Space** to jump and **E / Enter** at the build circle.
 
 Run `npm run build` for a production build, `npm test` for the unit tests, and `npm run lint` for static checks. `npm run perf:census` opens every place in a real browser and checks the counts that predict a stall — it uses the `playwright` dev dependency and a Chromium, and takes `CHROMIUM_PATH` if yours is somewhere unusual.
+
+With the dev server running, `PERF_GPU=1 node scripts/first-adventure.mjs` checks the opening adventure in Chromium using touch input. It verifies that the child follows the friend to the glade, skates, returns to the workshop and keeps a new draft after a reload. It accepts the same `CHROMIUM_PATH` and `PERF_URL` as the census.
 
 The repository is two halves: `src/engine` is a game-agnostic three.js harness — stages, shared surfaces, a fixed light pool, per-frame runtimes, a chase camera, normalised input, a scene census — and everything else is this village standing on it. A game may import the harness; the harness may import nothing of a game, and lint enforces it. See [ARCHITECTURE.md](ARCHITECTURE.md) for how the two fit together, [GLOSSARY.md](GLOSSARY.md) for the vocabulary, and [docs/performance.md](docs/performance.md) for the rendering rules and the measurements behind them. [AGENTS.md](AGENTS.md) is the short map for anyone — human or agent — arriving cold.

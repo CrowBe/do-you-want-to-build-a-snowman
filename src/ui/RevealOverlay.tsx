@@ -1,49 +1,37 @@
 import { useEffect } from "react";
-import { SNOWPERSON_REVEAL_SECONDS } from "../game/constants";
+import { giggle, say } from "../audio/gameAudio";
 import { useGameStore } from "../game/state/gameStore";
-import { VILLAGE_SEGMENTS } from "../world/village/segmentDefinitions";
+import { followFriend } from "../player/adventure";
+import { Picture } from "./Picture";
 
 export function RevealOverlay() {
-  const latestId = useGameStore((state) => state.latestSnowPersonId);
-  const snowPerson = useGameStore((state) => state.snowPeople.find((item) => item.id === latestId));
-  const finishReveal = useGameStore((state) => state.finishReveal);
-
+  const friend = useGameStore((state) => state.snowPeople.at(-1));
   useEffect(() => {
-    if (!snowPerson) return;
-    const timer = window.setTimeout(finishReveal, SNOWPERSON_REVEAL_SECONDS * 1000 + 900);
-    return () => window.clearTimeout(timer);
-  }, [finishReveal, snowPerson]);
-
-  if (!snowPerson) return null;
-  const heading = snowPerson.personality.segmentId;
-  const destination = heading ? VILLAGE_SEGMENTS[heading] : null;
-
+    const timer = setTimeout(() => say("Hello, friend!"), 650);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!friend) return null;
+  const leaving = !!friend.personality.segmentId;
   return (
-    <div
-      className="reveal-overlay"
-      style={destination ? ({ "--reveal-glow": destination.glow } as React.CSSProperties) : undefined}
-    >
-      <div className="reveal-rays" />
-      <div className="reveal-copy">
-        <p>✦ A new friend! ✦</p>
-        <h2>{snowPerson.name}</h2>
-        <strong>{snowPerson.personality.title}</strong>
-        <span>{snowPerson.personality.tagline}</span>
-        {destination ? (
-          <>
-            <em>They are opening a path to {destination.name}</em>
-            <small className="reveal-promise">{destination.promise}</small>
-            <button onClick={finishReveal}>Follow them!</button>
-          </>
-        ) : (
-          <>
-            <em>Staying home in the village square</em>
-            <small className="reveal-promise">
-              Every path from here is already open — find treasures out there to shape a friend who can go further.
-            </small>
-            <button onClick={finishReveal}>Let’s explore!</button>
-          </>
-        )}
+    <div className="reveal">
+      <h2>Hello, {friend.name.split(" ")[0]}!</h2>
+      <div className="hearts" aria-hidden>
+        <span>♥</span>
+        <span>♥</span>
+        <span>♥</span>
+      </div>
+      <div className="dock">
+        <button
+          className="action"
+          onClick={() => {
+            useGameStore.getState().finishReveal();
+            giggle();
+            if (leaving) followFriend();
+          }}
+        >
+          <Picture name={leaving ? "follow" : "snow"} />
+          {leaving ? "Follow me!" : "Let’s play!"}
+        </button>
       </div>
     </div>
   );

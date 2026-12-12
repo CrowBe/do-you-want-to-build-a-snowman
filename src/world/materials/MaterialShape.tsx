@@ -29,9 +29,9 @@ function BranchShape({ color, accent, small = false }: { color: string; accent: 
         material={surfaces.standard({ color, roughness: 1 })}
       />
       {[
-        [-0.13, 0.13, 0.72],
-        [0.14, 0.27, -0.66],
-        [-0.09, -0.22, 0.54],
+        [0, 0.13, 0.72],
+        [0, 0.22, -0.66],
+        [0, -0.22, 0.54],
       ].map(([x, y, angle], index) => (
         <group key={index} position={[x, y * (small ? 0.72 : 1), 0]} rotation={[0, 0, angle]}>
           <mesh
@@ -187,7 +187,7 @@ function WoolHat({ color, accent }: { color: string; accent: string }) {
         position={[0, 0.06, 0]}
         rotation={[Math.PI / 2, 0, 0]}
         castShadow
-        geometry={shapes.torus(0.3, 0.075, 8, 22)}
+        geometry={shapes.torus(0.318, 0.087, 10, 24)}
         material={surfaces.standard({ color: accent, roughness: 1 })}
       />
       {[0.14, 0.23, 0.31].map((y, index) => (
@@ -195,7 +195,7 @@ function WoolHat({ color, accent }: { color: string; accent: string }) {
           key={y}
           position={[0, y, 0]}
           rotation={[Math.PI / 2, 0, 0]}
-          geometry={shapes.torus(0.25 - index * 0.045, 0.012, 5, 18)}
+          geometry={shapes.torus([0.351, 0.313, 0.249][index], 0.012, 5, 24)}
           material={surfaces.standard({ color: "#b7364d", roughness: 1 })}
         />
       ))}
@@ -301,8 +301,8 @@ function Scarf({ color, accent }: { color: string; accent: string }) {
         geometry={shapes.torus(0.37, 0.075, 9, 24)}
         material={surfaces.standard({ color, roughness: 0.96 })}
       />
-      {[[0.25, -0.39, -0.1], [0.05, -0.45, 0.12]].map(([x, y, rotation], index) => (
-        <group key={index} position={[x, y, 0.02 + index * 0.02]} rotation={[0, 0, rotation]}>
+      {[[0.26, -0.31, 0.19], [0.08, -0.26, -0.11]].map(([x, y, rotation], index) => (
+        <group key={index} position={[x, y, 0.45 + index * 0.063]} rotation={[-0.23, 0, rotation]}>
           <mesh
             castShadow
             geometry={shapes.box(0.17, index ? 0.62 : 0.72, 0.07)}

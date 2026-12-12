@@ -155,7 +155,7 @@ export interface SnowPersonPersonality {
 export interface SnowPersonState {
   id: string;
   name: string;
-  loadout: SnowPersonLoadout;
+  loadout: Partial<SnowPersonLoadout>;
   personality: SnowPersonPersonality;
   position: Vec3;
   createdAt: number;
@@ -175,4 +175,4 @@ export type InteractionTarget =
   | { kind: "buildSite"; label: string }
   | null;
 
-export type GameMode = "exploring" | "building" | "reveal";
+export type GameMode = "exploring" | "building" | "reveal" | "skating";

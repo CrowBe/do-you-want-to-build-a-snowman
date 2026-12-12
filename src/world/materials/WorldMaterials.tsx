@@ -17,7 +17,7 @@ import { getRestPose } from "./restPoses";
 import { MaterialShape } from "./MaterialShape";
 
 /** A tap that travelled further than this was somebody moving the camera. */
-const TAP_SLOP_PIXELS = 8;
+const TAP_SLOP_PIXELS = 14;
 /** Where a gathered treasure lands, relative to the child's feet. */
 const HAND_HEIGHT = 0.78;
 /** Disturbed snow, not a saucer: the scuff stays faint enough to read as texture. */
@@ -39,6 +39,7 @@ interface OpacityMaterial extends Material {
  * still works from across the square.
  */
 function MaterialPickup({ item }: { item: WorldMaterial }) {
+  const first = useGameStore(state => state.snowPeople.length === 0) && item.definitionId === "carrot";
   const carried = useRef<Group>(null);
   const sparkles = useRef<Group>(null);
   // Treasures the village put out mid-run push themselves up out of the snow;
@@ -85,7 +86,11 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
         restPoint.z,
       );
       group.rotation.y = Math.sin(time * 1.6 + phase) * 0.07 * nearness;
-      group.scale.setScalar(pop);
+      group.scale.setScalar(first ? 1.85 + Math.sin(time * 4) * 0.15 : pop);
+      if (first) {
+        group.position.y += 0.42 + Math.sin(time * 4) * 0.1;
+        group.rotation.x = 0.55 + Math.sin(time * 2) * 0.12;
+      }
       if (sparkles.current) sparkles.current.scale.setScalar(Math.max(nearness, 1 - arrival));
       if (nestMaterial.current) nestMaterial.current.opacity = NEST_OPACITY * arrival;
       if (glowMaterial.current) glowMaterial.current.opacity = (0.07 + nearness * 0.5) * arrival;
@@ -105,7 +110,7 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
   });
 
   const onTap = (event: ThreeEvent<MouseEvent>) => {
-    if (event.delta > TAP_SLOP_PIXELS) return;
+    if (event.delta > TAP_SLOP_PIXELS || useGameStore.getState().mode !== "exploring") return;
     event.stopPropagation();
     if (gatherRuntime.isGathering(item.instanceId)) return;
     gatherRuntime.requestFetch(item.instanceId, restPoint);
@@ -166,9 +171,9 @@ function MaterialPickup({ item }: { item: WorldMaterial }) {
 
       {/* Generous invisible tap target: small treasures still need a thumb-sized hit area. */}
       <mesh
-        position={[restPoint.x, restY + 0.14, restPoint.z]}
+        position={[restPoint.x, restY + (first ? 0.53 : 0.14), restPoint.z]}
         onClick={onTap}
-        geometry={shapes.sphere(0.6, 10, 8)}
+        geometry={shapes.sphere(first ? 0.94 : 0.6, 10, 8)}
         material={surfaces.basic({ transparent: true, opacity: 0, depthWrite: false })}
       />
     </group>

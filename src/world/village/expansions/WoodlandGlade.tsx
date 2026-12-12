@@ -1,3 +1,5 @@
+import { goSkate, spin } from "../../../player/adventure";
+import { useGameStore } from "../../../game/state/gameStore";
 import { useMemo } from "react";
 import type { VillageSegmentState } from "../../../game/types";
 import { RepeatedProp, shapes, surfaces, BoxCollider } from "../../../engine";
@@ -156,7 +158,9 @@ export function WoodlandGlade({ segment }: { segment: VillageSegmentState }) {
 
       <RisingPiece position={[3.0, 0.04, 17.8]} delay={0.3} revealedAt={at} puff={2.2}>
         <group>
-          <IceSheet radius={1.5} squash={1.3} />
+          <group onClick={e => { e.stopPropagation(); if (useGameStore.getState().mode === "skating") spin(); else goSkate(); }}>
+            <IceSheet radius={1.5} squash={1.3} />
+          </group>
           <group position={[-1.5, 0.1, 1.1]}><Reeds /></group>
           <group position={[1.7, 0.1, -1.0]}><Reeds count={5} /></group>
         </group>

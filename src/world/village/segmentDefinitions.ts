@@ -1,5 +1,4 @@
 import type {
-  ConstructionSlot,
   MaterialTrait,
   SnowPersonLoadout,
   Vec3,
@@ -279,14 +278,6 @@ export const VILLAGE_SEGMENTS: Record<VillageSegmentId, VillageSegmentDefinition
 
 export const SEGMENT_IDS = Object.keys(VILLAGE_SEGMENTS) as VillageSegmentId[];
 
-const LOADOUT_SLOTS: readonly ConstructionSlot[] = [
-  "nose",
-  "leftArm",
-  "rightArm",
-  "headwear",
-  "accessory",
-];
-
 /**
  * The places a friend could open right now.
  *
@@ -310,7 +301,7 @@ export const availableSegments = (
  * new for them to go.
  */
 export const selectVillageSegment = (
-  loadout: SnowPersonLoadout,
+  loadout: Partial<SnowPersonLoadout>,
   alreadyRevealed: readonly VillageSegmentId[],
   snowPersonIndex: number,
   claimed: readonly VillageSegmentId[] = [],
@@ -318,7 +309,9 @@ export const selectVillageSegment = (
   const options = availableSegments(alreadyRevealed, claimed);
   if (!options.length) return null;
 
-  const traits = LOADOUT_SLOTS.flatMap((slot) => getMaterial(loadout[slot]).traits);
+  // The opening story always leads to the skating pond, even with no decorations.
+  if (snowPersonIndex === 0 && options.includes("woodland-glade")) return VILLAGE_SEGMENTS["woodland-glade"];
+  const traits = Object.values(loadout).flatMap((id) => getMaterial(id).traits);
   const score = (id: VillageSegmentId) =>
     traits.filter((trait) => VILLAGE_SEGMENTS[id].traits.includes(trait)).length;
 

@@ -6,7 +6,6 @@ import type {
   InteractionTarget,
   Inventory,
   SnowPersonDraft,
-  SnowPersonLoadout,
   SnowPersonState,
   VillageSegmentId,
   VillageSegmentState,
@@ -26,7 +25,8 @@ import { VILLAGE_SEGMENTS } from "../../world/village/segmentDefinitions";
 import { frameRuntimes } from "../../engine";
 import { playerRuntime } from "../../player/playerRuntime";
 
-interface GameState {
+export interface GameState {
+  skated: boolean;
   mode: GameMode;
   worldMaterials: WorldMaterial[];
   inventory: Inventory;
@@ -53,8 +53,9 @@ interface GameState {
 
 const initialState = () => ({
   mode: "exploring" as const,
+  skated: false,
   worldMaterials: createMaterialSpawns(),
-  inventory: {} as Inventory,
+  inventory: { woolHat: 1, scarf: 1, branch: 2 } as Inventory,
   snowDraft: { snowLayers: 0, loadout: {} } as SnowPersonDraft,
   snowPeople: [] as SnowPersonState[],
   revealedSegments: [] as VillageSegmentState[],
@@ -123,7 +124,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!canUseLoadout(loadout, state.inventory)) {
       throw new Error("Cannot build a snow person with the selected inventory.");
     }
-    const completeLoadout = loadout as SnowPersonLoadout;
+
     const index = state.snowPeople.length;
     const revealed = state.revealedSegments.map((segment) => segment.id);
     // Places somebody is already walking towards are spoken for. Without this a
@@ -137,14 +138,14 @@ export const useGameStore = create<GameState>((set, get) => ({
       id: `snowperson-${Date.now()}-${index}`,
       // Their name is the combination of parts they were built from: build the
       // same friend twice and the same friend turns up.
-      name: identityOf(completeLoadout).name,
-      loadout: completeLoadout,
-      personality: derivePersonality(completeLoadout, index, revealed, claimed),
+      name: identityOf(loadout).name,
+      loadout,
+      personality: derivePersonality(loadout, index, revealed, claimed),
       position: [BUILD_SITE_POSITION[0], 0.1, BUILD_SITE_POSITION[2]],
       createdAt: performance.now(),
     };
     const inventory = { ...state.inventory };
-    Object.values(completeLoadout).forEach((materialId) => {
+    Object.values(loadout).forEach((materialId) => {
       inventory[materialId] = Math.max(0, (inventory[materialId] ?? 0) - 1);
     });
     const snowPeople = [...state.snowPeople, snowPerson];

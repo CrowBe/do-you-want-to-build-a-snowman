@@ -1,3 +1,4 @@
+import type { Point } from "../../player/walkPath";
 import type { Vector3 } from "three";
 import { defineFrameRuntime } from "../../engine";
 import { MATERIAL_GATHER_SECONDS } from "../../game/constants";
@@ -7,7 +8,10 @@ interface GatherFlight {
   elapsed: number;
 }
 
-interface FetchWalk {
+type WalkAction = "fetch" | "walk" | "build" | "follow" | "skate";
+export interface FetchWalk {
+  action: WalkAction;
+  path?: Point[];
   instanceId: string;
   target: Vector3;
   elapsed: number;
@@ -16,8 +20,8 @@ interface FetchWalk {
 }
 
 /**
- * Per-frame state for treasures on their way into the inventory, and for a
- * tapped treasure the child is walking towards.
+ * Per-frame state for treasures on their way into the inventory, and for the
+ * current tap-directed walk, including its route and arrival action.
  *
  * Both are transient animation state rather than game state: they change every
  * frame, nothing outside the frame loop needs to observe them, and neither
@@ -57,7 +61,12 @@ class GatherRuntime {
   }
 
   requestFetch(instanceId: string, target: Vector3) {
+    this.walkTo(target, "fetch", instanceId);
+  }
+
+  walkTo(target: Vector3, action: WalkAction = "walk", instanceId = "") {
     this.fetch = {
+      action,
       instanceId,
       target: target.clone(),
       elapsed: 0,

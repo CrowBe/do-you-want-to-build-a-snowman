@@ -48,11 +48,11 @@ _Avoid_: spawn point, location.
 How a given model lies when it is left somewhere: a branch lies down, a bucket stands, flowers grow up out of a drift.
 
 **Snow friend**:
-A finished character built from three snow layers and five parts. Walks off to open a place, or joins the others around the square if there is nowhere left.
+A finished character built from three snow layers and up to five parts. Walks off to open a place, or joins the others around the square if there is nowhere left.
 _Avoid_: snowman, NPC, character.
 
 **Loadout**:
-The five parts a snow friend is made of — nose, two arms, headwear, accessory. Appearance, name, personality and destination are all derived from it rather than stored.
+The optional parts a snow friend can wear — nose, two arms, headwear, accessory. Appearance, name, personality and destination are all derived from it rather than stored.
 _Avoid_: outfit, config, build.
 
 **Identity**:
@@ -69,7 +69,7 @@ _Avoid_: segment (in prose; `VillageSegmentId` is the code name), zone, level, a
 The path that opens behind a walking snow friend — packed snow, banks parting, lanterns catching. Drawn against the same line the friend treads.
 
 **Build circle**:
-The snow circle in the village square where a draft is shaped. The only interaction in the game that needs a deliberate button press.
+The snow circle in the village square where a draft is shaped. Tap the circle or its picture to walk there and start building.
 _Avoid_: workshop, build site.
 
 **Opening kit**:

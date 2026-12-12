@@ -1,0 +1,7 @@
+# Snowfolk Village cover
+
+[Title art](../../public/snowfolk.webp) was generated with the built-in imagegen tool and encoded as WebP.
+
+## Prompt
+
+Make an original charming premium illustrated cover background for Snowfolk Village, a preschool winter video game. Wide landscape 16:9. NO text or icons or graphics or letters anywhere. A delightful small fluffy round white bunny with long pink-lined ears, tiny shiny dark eyes, blush cheeks and a bright red knitted scarf holding up an orange carrot, snuggled against a sweet smiling plump three-ball snow friend in a berry red pompom knit beanie with golden yellow scarf, little coal eyes and stick arms, little carrot nose. Warm, cute, whimsical, lovingly tactile stop-motion miniature wool and sculpted soft snow, painterly picture book finish. The two characters are the tiny central pair, ENTIRE bodies between 39 and 61 percent image width, ears and hats starting 36 percent of the way down, feet at 75 percent. Carefully centered for cropping on mobile. Small snowy Nordic cottages with golden glowing windows and twisty smoke on either side, layered snow covered pines, amber fairy lights, soft lavender hills, intricate twinkling flurries, warm golden rim light from left, short blue shadows, soft powder snow. Top third is empty luminous turquoise-blue winter sky with tiny stars and faint snow, reserved for a title to be added separately. Bottom quarter a soft sparkling snowbank. Cinematic magical and joyful. No borders.

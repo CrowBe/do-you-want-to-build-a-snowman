@@ -4,8 +4,6 @@ import { MathUtils, Vector3 } from "three";
 import type { Group } from "three";
 import {
   BUILD_SITE_POSITION,
-  FETCH_STALL_SECONDS,
-  FETCH_TIMEOUT_SECONDS,
   MATERIAL_GATHER_DISTANCE,
   PLAYER_AIR_CONTROL,
   PLAYER_JUMP_VELOCITY,
@@ -25,6 +23,8 @@ import { gatherRuntime } from "../world/materials/gatherRuntime";
 import { getRestPose } from "../world/materials/restPoses";
 import { ChildModel, collectJoints, type ChildJoints } from "./ChildModel";
 import { childPose } from "./childPose";
+import { steer } from "./steering";
+import { skatingPose } from "./adventure";
 import { playerRuntime } from "./playerRuntime";
 
 const gatherOrigin = new Vector3();
@@ -96,33 +96,26 @@ export function Player() {
     const move = isActive ? inputController.getMove() : { x: 0, y: 0 };
     let worldMove = toCameraRelativeMove(move, playerRuntime.cameraYaw);
 
-    // A tapped treasure steers until the child reaches it, the player takes over,
-    // or the route turns out to be blocked. There is no path-finding here, so a
-    // walk that stops making progress is abandoned rather than ground into a wall.
+    // Plan once per tap. A following child waits just behind the moving friend.
     const errand = gatherRuntime.activeFetch();
     let autoSteering = false;
     if (errand) {
-      const reach = Math.hypot(errand.target.x - translation.x, errand.target.z - translation.z);
-      errand.elapsed += delta;
-      if (reach < errand.closest - 0.03) {
-        errand.closest = reach;
-        errand.stalledFor = 0;
-      } else {
-        errand.stalledFor += delta;
-      }
+      const missing = errand.action === "fetch" && !gameState.worldMaterials.some(item => item.instanceId === errand.instanceId);
+      const latest = gameState.snowPeople.at(-1)?.personality.segmentId;
+      const following = errand.action === "follow" && latest && !gameState.revealedSegments.some(s => s.id === latest);
+      const steering = missing || !isActive || Math.hypot(move.x, move.y) > 0.12
+        ? "blocked"
+        : steer(errand, translation, colliders.boxes, delta, profile.timeStep, following ? playerRuntime.leader : undefined);
 
-      const abandoned =
-        !isActive ||
-        Math.hypot(move.x, move.y) > 0.12 ||
-        reach <= MATERIAL_GATHER_DISTANCE ||
-        errand.stalledFor > FETCH_STALL_SECONDS ||
-        errand.elapsed > FETCH_TIMEOUT_SECONDS ||
-        !gameState.worldMaterials.some((item) => item.instanceId === errand.instanceId);
-
-      if (abandoned) {
+      if (steering === "arrived" || steering === "blocked") {
         gatherRuntime.cancelFetch();
-      } else {
-        worldMove = { x: (errand.target.x - translation.x) / reach, z: (errand.target.z - translation.z) / reach };
+        if (steering === "arrived" && errand.action === "build") gameState.openBuilder();
+        if (steering === "arrived" && errand.action === "skate") {
+          playerRuntime.skatingTime = playerRuntime.twirl = 0;
+          useGameStore.setState({ mode: "skating", skated: true });
+        }
+      } else if (steering !== "wait") {
+        worldMove = steering;
         autoSteering = true;
       }
     }
@@ -147,13 +140,31 @@ export function Player() {
       root.current.position.set(translation.x, translation.y - stepLag.current, translation.z);
     }
 
+    const skating = gameState.mode === "skating";
+    const greeting = gameState.mode === "reveal";
+    if (greeting && root.current) {
+      // Bring the child in for a cuddle while the friend stretches awake.
+      const age = (performance.now() - gameState.snowPeople.at(-1)!.createdAt) / 1000;
+      const near = MathUtils.smoothstep(age, 0.35, 1.25);
+      root.current.position.x = MathUtils.lerp(translation.x, BUILD_SITE_POSITION[0] + 0.68, near);
+      root.current.position.z = MathUtils.lerp(translation.z, BUILD_SITE_POSITION[2] - 0.26, near);
+      playerRuntime.heading = -1.25;
+    }
+    if (skating && root.current) {
+      playerRuntime.skatingTime += Math.min(delta, 0.1);
+      playerRuntime.twirl = Math.max(0, playerRuntime.twirl - delta);
+      const pose = skatingPose(playerRuntime.skatingTime, false);
+      root.current.position.set(pose.x, 0.15 + Math.sin(playerRuntime.twirl * Math.PI) * 0.38, pose.z);
+      root.current.rotation.y = -playerRuntime.twirl * Math.PI * 2;
+      playerRuntime.heading = pose.yaw;
+    } else if (root.current) root.current.rotation.y = 0;
     const moving = Math.hypot(worldMove.x, worldMove.z) > 0.1;
     if (moving) playerRuntime.heading = Math.atan2(worldMove.x, worldMove.z);
 
     // How fast she is *actually* travelling, not how hard she is being pushed:
     // walking into a wall stops the walk cycle instead of running on the spot.
     const pace = Math.min(1, Math.hypot(velocity.x, velocity.z) / PLAYER_MOVE_SPEED);
-    gait.current = approach(gait.current, moving ? pace : 0, 9, delta);
+    gait.current = approach(gait.current, skating ? 0.35 : moving ? pace : 0, 9, delta);
     air.current = approach(air.current, isGrounded ? 0 : 1, 7, delta);
     // A stride that runs off her pace rather than a flag means slowing down is a
     // slower walk rather than the same walk played at the same speed.
@@ -189,9 +200,9 @@ export function Player() {
         for (const side of ["left", "right"] as const) {
           const arm = rig.arms[side];
           const armPose = pose.arms[side];
-          arm.shoulder.rotation.set(armPose.swing, 0, armPose.spread);
+          arm.shoulder.rotation.set(greeting ? -1.15 : armPose.swing, 0, skating ? (side === "left" ? -1.28 : 1.28) : armPose.spread);
           // The elbow only ever closes, which is towards her front: -x.
-          arm.elbow.rotation.x = -armPose.bend;
+          arm.elbow.rotation.x = greeting ? -0.52 : -armPose.bend;
 
           const leg = rig.legs[side];
           const legPose = pose.legs[side];
@@ -221,7 +232,7 @@ export function Player() {
       if (gameState.collectMaterial(instanceId)) playPickupSound();
     }
 
-    if (isActive) {
+    if (useGameStore.getState().mode === "exploring") {
       startNearbyGathers([translation.x, translation.y, translation.z]);
       const target = findInteractionTarget([translation.x, translation.y, translation.z]);
       gameState.setInteractionTarget(target);

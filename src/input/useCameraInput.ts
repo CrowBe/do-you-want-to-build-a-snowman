@@ -1,102 +1,51 @@
 import { useEffect } from "react";
-import { CAMERA_PINCH_SENSITIVITY } from "../rendering/villageStage";
 import { inputController } from "../engine";
 
-/**
- * Camera gestures on the canvas: drag or swipe to orbit, wheel or pinch to zoom.
- *
- * Touches that land on the joystick or a HUD button never reach here, because
- * those are DOM overlays and this only accepts events whose target is the canvas.
- */
+/** Mouse and pen can orbit the village. Leave touch entirely to picture taps. */
 export function useCameraInput() {
   useEffect(() => {
-    const active = new Map<number, { x: number; y: number }>();
-    let orbitPointerId: number | null = null;
-    let activeCanvas: HTMLCanvasElement | null = null;
-    let pinchDistance: number | null = null;
-
-    const pinchSpan = () => {
-      const [first, second] = [...active.values()];
-      return Math.hypot(first.x - second.x, first.y - second.y);
+    let active: { id: number; x: number; y: number; canvas: HTMLCanvasElement } | null = null;
+    const release = () => {
+      if (active) active.canvas.style.cursor = "";
+      active = null;
     };
-
-    const endOrbit = () => {
-      orbitPointerId = null;
-      if (activeCanvas) activeCanvas.style.cursor = "grab";
-      activeCanvas = null;
+    const down = (event: PointerEvent) => {
+      if (!(event.target instanceof HTMLCanvasElement) || event.pointerType === "touch") return;
+      if (event.button !== 0 && event.button !== 2) return;
+      release();
+      active = { id: event.pointerId, x: event.clientX, y: event.clientY, canvas: event.target };
+      event.target.style.cursor = "grabbing";
+      event.target.setPointerCapture(event.pointerId);
     };
-
-    const releasePointer = (pointerId: number) => {
-      active.delete(pointerId);
-      if (active.size < 2) pinchDistance = null;
-      if (orbitPointerId === pointerId) endOrbit();
-      // Whichever finger is left carries on orbiting from where it is now.
-      if (orbitPointerId === null && active.size === 1) orbitPointerId = [...active.keys()][0];
+    const move = (event: PointerEvent) => {
+      if (!active || active.id !== event.pointerId) return;
+      inputController.addCameraOrbit(event.clientX - active.x, event.clientY - active.y);
+      active.x = event.clientX;
+      active.y = event.clientY;
     };
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!(event.target instanceof HTMLCanvasElement)) return;
-      if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
-      active.set(event.pointerId, { x: event.clientX, y: event.clientY });
-
-      if (active.size >= 2) {
-        // A second finger turns the gesture into a pinch; orbiting would fight it.
-        endOrbit();
-        pinchDistance = active.size === 2 ? pinchSpan() : null;
-        return;
-      }
-
-      orbitPointerId = event.pointerId;
-      activeCanvas = event.target;
-      activeCanvas.style.cursor = "grabbing";
-      activeCanvas.setPointerCapture?.(event.pointerId);
+    const up = (event: PointerEvent) => {
+      if (event.pointerId === active?.id) release();
     };
-
-    const onPointerMove = (event: PointerEvent) => {
-      const previous = active.get(event.pointerId);
-      if (!previous) return;
-      const deltaX = event.clientX - previous.x;
-      const deltaY = event.clientY - previous.y;
-      previous.x = event.clientX;
-      previous.y = event.clientY;
-
-      if (active.size === 2) {
-        const span = pinchSpan();
-        if (pinchDistance !== null) inputController.addCameraZoom((pinchDistance - span) * CAMERA_PINCH_SENSITIVITY);
-        pinchDistance = span;
-        event.preventDefault();
-        return;
-      }
-
-      if (orbitPointerId !== event.pointerId) return;
-      inputController.addCameraOrbit(deltaX, deltaY);
-      event.preventDefault();
-    };
-
-    const onPointerUp = (event: PointerEvent) => releasePointer(event.pointerId);
-    const onWheel = (event: WheelEvent) => {
+    const wheel = (event: WheelEvent) => {
       if (!(event.target instanceof HTMLCanvasElement)) return;
       inputController.addCameraZoom(event.deltaY);
       event.preventDefault();
     };
-    const onContextMenu = (event: MouseEvent) => {
+    const menu = (event: MouseEvent) => {
       if (event.target instanceof HTMLCanvasElement) event.preventDefault();
     };
-
-    window.addEventListener("pointerdown", onPointerDown, { capture: true });
-    window.addEventListener("pointermove", onPointerMove, { passive: false });
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("contextmenu", onContextMenu);
-
+    const controller = new AbortController();
+    const { signal } = controller;
+    window.addEventListener("pointerdown", down, { signal, capture: true });
+    window.addEventListener("pointermove", move, { signal });
+    window.addEventListener("pointerup", up, { signal });
+    window.addEventListener("pointercancel", up, { signal });
+    window.addEventListener("blur", release, { signal });
+    window.addEventListener("wheel", wheel, { signal, passive: false });
+    window.addEventListener("contextmenu", menu, { signal });
     return () => {
-      window.removeEventListener("pointerdown", onPointerDown, { capture: true });
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("contextmenu", onContextMenu);
+      release();
+      controller.abort();
     };
   }, []);
 }

@@ -30,10 +30,13 @@ const on = (x: number, y: number, z: number, rotation: number): RestSpot => ({ x
  * Spots are grouped by the zone their materials are declared with, and there are
  * comfortably more spots than items in every zone so no two runs look alike.
  */
+export const FIRST_CARROT = snow(-2.6, 0.55, 0.6);
+
 export const REST_SPOTS: Record<SpawnZoneId, readonly RestSpot[]> = {
   // The kitchen garden east of the plaza: raised beds, the packed path around
   // them, and the trodden snow just outside the rail.
   garden: [
+    FIRST_CARROT,
     on(5.6, 0.22, -2.5, 0.4),
     on(7.12, 0.22, -1.2, -1.1),
     on(6.28, 0.22, -0.85, 2.2),
